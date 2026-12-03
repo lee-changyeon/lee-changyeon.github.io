@@ -179,13 +179,6 @@
   .flow span { padding: 8px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-weight: 600; font-size: .92rem; }
   .flow i { font-style: normal; color: var(--accent); font-weight: 800; }
 
-  /* ---------- 목표 ---------- */
-  .goal { text-align: center; }
-  .goal .big { font-size: 2.6rem; font-weight: 800; color: var(--accent); letter-spacing: -.03em; line-height: 1.2; }
-  .goal .label { font-weight: 800; margin-top: 4px; }
-  .note { font-size: .85rem; color: var(--muted); margin-top: 14px; text-align: center; }
-  .promise { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 28px; }
-  .promise span { padding: 10px 18px; border-radius: 12px; background: var(--navy); color: #fff; font-weight: 600; font-size: .95rem; }
 
   /* ---------- 로드맵 ---------- */
   .roadmap .card { border-top: 4px solid var(--accent); }
@@ -250,7 +243,6 @@
       <li><a href="#brand">채널</a></li>
       <li><a href="#content">콘텐츠</a></li>
       <li><a href="#series">시리즈</a></li>
-      <li><a href="#goals">목표</a></li>
       <li><a href="#roadmap">로드맵</a></li>
       <li><a href="facilitation/connect-lab-landing.html">강좌</a></li>
     </ul>
@@ -444,30 +436,8 @@
     </div>
   </section>
 
-  <!-- 1년 목표 -->
-  <section id="goals">
-    <div class="wrap">
-      <div class="sec-head reveal">
-        <p class="eyebrow">Goals</p>
-        <h2>첫 1년, 이 네 가지를 해내겠습니다</h2>
-      </div>
-      <div class="grid g4">
-        <div class="card goal reveal"><div class="big"><span class="count" data-to="52">0</span>편</div><div class="label">꾸준함</div><p>주 1회 정기 업로드</p></div>
-        <div class="card goal reveal"><div class="big"><span class="count" data-to="3">0</span>개</div><div class="label">정체성</div><p>대표 콘텐츠 시리즈 운영</p></div>
-        <div class="card goal reveal"><div class="big"><span class="count" data-to="4">0</span>회</div><div class="label">성장</div><p>분기별 성과 점검·개선</p></div>
-        <div class="card goal reveal"><div class="big"><span class="count" data-to="1000">0</span>명</div><div class="label">도전</div><p>구독자 목표에 도전</p></div>
-      </div>
-      <p class="note">※ 위 숫자는 달성 실적이 아니라 운영을 위한 제안 목표입니다.</p>
-      <div class="promise reveal">
-        <span>✔ 검증한 정보만</span>
-        <span>✔ 누구나 따라 할 수 있게</span>
-        <span>✔ 현장 당사자의 권리 보호</span>
-      </div>
-    </div>
-  </section>
-
   <!-- 로드맵 -->
-  <section class="alt" id="roadmap">
+  <section id="roadmap">
     <div class="wrap">
       <div class="sec-head reveal">
         <p class="eyebrow">Roadmap</p>
@@ -549,22 +519,11 @@
     panels[tab.dataset.tab].classList.add("active");
   }));
 
-  // 숫자 카운트업
-  function countUp(el) {
-    const to = +el.dataset.to, dur = 1400, start = performance.now();
-    (function step(now) {
-      const p = Math.min((now - start) / dur, 1);
-      el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))).toLocaleString();
-      if (p < 1) requestAnimationFrame(step);
-    })(start);
-  }
-
   // 스크롤 등장 애니메이션
   const io = new IntersectionObserver(entries => {
     entries.forEach(e => {
       if (!e.isIntersecting) return;
       e.target.classList.add("show");
-      e.target.querySelectorAll(".count").forEach(countUp);
       io.unobserve(e.target);
     });
   }, { threshold: 0.15 });
