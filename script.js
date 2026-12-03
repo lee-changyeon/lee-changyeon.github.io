@@ -2,8 +2,6 @@
 (function () {
   'use strict';
 
-  // ★ 문의를 받을 이메일 주소를 여기에 넣으세요. 비어 있으면 문의 양식이 안내 문구만 보여줍니다.
-  var CONTACT_EMAIL = '';
 
   var root = document.documentElement;
   root.classList.add('js');
@@ -148,46 +146,9 @@
     });
   });
 
-  /* ---------- 문의 양식 ---------- */
+  /* ---------- 섭외 문의 양식: 접수 확인 PDF 메일 발송 (form-submit.js) ---------- */
   var form = document.getElementById('contactForm');
-  var status = document.getElementById('formStatus');
-  function setStatus(msg, isError) {
-    status.textContent = msg;
-    status.classList.toggle('is-error', !!isError);
+  if (form && window.SiteForm) {
+    window.SiteForm.bind(form, 'inquiry', { status: document.getElementById('formStatus') });
   }
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var invalid = null;
-    form.querySelectorAll('[required]').forEach(function (f) {
-      var ok = f.type === 'checkbox' ? f.checked : f.value.trim() !== '';
-      f.classList.toggle('is-invalid', !ok);
-      if (!ok && !invalid) invalid = f;
-    });
-    if (invalid) {
-      setStatus(invalid.type === 'checkbox' ? '개인정보 수집·이용에 동의해 주세요.' : '필수 항목(*)을 모두 입력해 주세요.', true);
-      invalid.focus();
-      return;
-    }
-    if (!CONTACT_EMAIL) {
-      setStatus('문의 접수 창구를 준비 중입니다. 강좌 신청은 위 “퍼실리테이션 강좌 신청” 링크를 이용해 주세요.', true);
-      return;
-    }
-    var d = new FormData(form);
-    var subject = '[섭외 문의] ' + d.get('type') + ' - ' + d.get('org') + ' ' + d.get('name');
-    var body = [
-      '이름: ' + d.get('name'),
-      '소속: ' + d.get('org'),
-      '연락처: ' + d.get('contact'),
-      '문의 유형: ' + d.get('type'),
-      '희망 일정: ' + (d.get('date') || '-'),
-      '예상 인원: ' + (d.get('people') || '-'),
-      '',
-      d.get('message')
-    ].join('\n');
-    window.location.href = 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-    setStatus('메일 앱이 열리면 내용을 확인하고 보내 주세요.');
-  });
-  form.addEventListener('input', function (e) {
-    if (e.target.classList.contains('is-invalid')) e.target.classList.remove('is-invalid');
-  });
 })();

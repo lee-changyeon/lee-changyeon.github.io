@@ -36,8 +36,14 @@
     else location.href = FALLBACK;
   }
   document.querySelectorAll('[data-back]').forEach(function (el) {
-    el.setAttribute('href', FALLBACK); // 스크립트가 꺼져 있어도 동작하도록
-    el.addEventListener('click', goBack);
+    // data-back="../index.html#course"처럼 값을 주면 그 위치로, 비어 있으면 FOR YOU 위치로 돌아감
+    var target = el.getAttribute('data-back') || FALLBACK;
+    el.setAttribute('href', target); // 스크립트가 꺼져 있어도 동작하도록
+    el.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (cameFromSite() && history.length > 1) history.back();
+      else location.href = target;
+    });
   });
 
   /* ---------- 등장 애니메이션 ---------- */

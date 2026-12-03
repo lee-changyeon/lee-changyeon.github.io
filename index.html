@@ -322,7 +322,7 @@
           <h2 class="section__title reveal">서로 다른 생각이<br /><em>한 방향</em>을 찾도록</h2>
           <p class="section__lead reveal">회의와 워크숍을 합의와 실행으로 이끄는 방법을 4단계로 배웁니다. 마지막에는 직접 워크숍을 진행해 봅니다.</p>
           <div class="hero__ctas reveal">
-            <a class="btn btn--primary" href="facilitation/connect-lab-apply.html">수강 신청하기 →</a>
+            <a class="btn btn--primary" href="course/apply.html">수강 신청하기 →</a>
             <a class="btn btn--ghost" href="facilitation/connect-lab-landing.html">강좌 자세히 보기</a>
           </div>
         </div>
@@ -432,7 +432,7 @@
           <h2 class="section__title reveal">사람과 AI, 그리고 실행을 잇는 일.<br />함께 연결해 볼까요?</h2>
           <p class="section__lead reveal">강의·퍼실리테이션·AI 콘텐츠 기획 협업을 환영합니다.</p>
           <ul class="contact__alt reveal">
-            <li><a href="facilitation/connect-lab-apply.html">퍼실리테이션 강좌 신청 →</a></li>
+            <li><a href="course/apply.html">퍼실리테이션 강좌 신청 →</a></li>
             <li><a href="https://github.com/lee-changyeon" target="_blank" rel="noopener">GitHub 방문하기 →</a></li>
           </ul>
         </div>
@@ -442,9 +442,12 @@
             <label><span class="lbl">소속 <b aria-hidden="true">*</b></span><input name="org" type="text" autocomplete="organization" required /></label>
           </div>
           <div class="form__row">
-            <label><span class="lbl">연락처 <b aria-hidden="true">*</b></span><input name="contact" type="text" placeholder="전화 또는 이메일" required /></label>
+            <label><span class="lbl">이메일 <b aria-hidden="true">*</b></span><input name="email" type="email" autocomplete="email" placeholder="접수 확인서를 받을 주소" required /></label>
+            <label><span class="lbl">전화번호</span><input name="phone" type="tel" autocomplete="tel" placeholder="예) 010-1234-5678" /></label>
+          </div>
+          <div class="form__row">
             <label><span class="lbl">문의 유형</span>
-              <select name="type">
+              <select name="inquiryType">
                 <option>원탁토론·시민참여 토론</option>
                 <option>참여형 워크숍</option>
                 <option>교육·강의</option>
@@ -452,14 +455,15 @@
                 <option>기타</option>
               </select>
             </label>
-          </div>
-          <div class="form__row">
             <label><span class="lbl">희망 일정</span><input name="date" type="text" placeholder="예) 2027년 3월 중" /></label>
-            <label><span class="lbl">예상 인원</span><input name="people" type="text" placeholder="예) 40명" /></label>
           </div>
+          <label><span class="lbl">예상 인원</span><input name="people" type="text" placeholder="예) 40명" /></label>
           <label><span class="lbl">문의 내용 <b aria-hidden="true">*</b></span><textarea name="message" rows="5" required></textarea></label>
-          <label class="form__agree"><input type="checkbox" name="agree" required /> 문의 답변을 위한 개인정보(이름·소속·연락처) 수집·이용에 동의합니다.</label>
+          <!-- 봇 차단용 숨은 칸: 사람에게는 보이지 않습니다 -->
+          <label class="hp" aria-hidden="true">웹사이트<input name="website" type="text" tabindex="-1" autocomplete="off" /></label>
+          <label class="form__agree"><input type="checkbox" name="agree" required /> 문의 답변과 접수 확인서 발송을 위한 개인정보(이름·소속·이메일·전화번호) 수집·이용에 동의합니다.</label>
           <button class="btn btn--primary btn--block" type="submit">문의 보내기</button>
+          <p class="form__note">보내시면 입력하신 이메일로 <b>섭외 문의 접수 확인서(PDF)</b>가 발송됩니다.</p>
           <p class="form__status" id="formStatus" role="status" aria-live="polite"></p>
         </form>
       </div>
@@ -523,6 +527,8 @@
     <button class="modal__close" type="button" aria-label="닫기">×</button>
   </dialog>
 
+  <script src="config.js"></script>
+  <script src="form-submit.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

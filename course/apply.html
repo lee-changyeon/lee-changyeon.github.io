@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e8573f'/%3E%3Ccircle cx='11' cy='16' r='5' fill='none' stroke='white' stroke-width='3'/%3E%3Ccircle cx='21' cy='16' r='5' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E" />
+  <title>수강 신청 | 이창연 퍼실리테이션 강좌</title>
+  <meta name="description" content="연결LAB 퍼실리테이션 강좌 수강 신청. 신청서를 보내면 입력한 이메일로 수강 신청 접수증(PDF)이 발송됩니다." />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="../styles.css" />
+  <script>(function(){try{var t=localStorage.getItem('theme');if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">본문으로 건너뛰기</a>
+
+  <header class="subbar">
+    <div class="container subbar__inner">
+      <a class="back-btn" href="../index.html#course" data-back="../index.html#course">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        돌아가기
+      </a>
+      <div class="subbar__right">
+        <span class="crumb"><a href="../index.html">이창연</a> · 강좌 · 수강 신청</span>
+        <button class="icon-btn" type="button" id="themeToggle" aria-label="다크 모드로 전환">
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="sub-hero">
+      <div class="container apply-wrap">
+        <span class="tag-pill reveal">APPLY · 퍼실리테이션 강좌</span>
+        <h1 class="reveal">서로 다른 생각이<br /><em>한 방향</em>을 찾도록</h1>
+        <p class="reveal">신청서를 보내 주시면 입력하신 이메일로 <b>수강 신청 접수증(PDF)</b>이 바로 발송되고, 이후 수강 확정과 세부 일정을 안내해 드립니다.</p>
+        <div class="apply-steps reveal" aria-label="커리큘럼">
+          <span><b>1</b>역할과 기본 원리</span><span><b>2</b>질문 설계</span><span><b>3</b>발산·수렴 도구</span><span><b>4</b>워크숍 실습</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--alt" style="padding-top:64px">
+      <div class="container apply-wrap">
+        <form class="form" id="applyForm" novalidate>
+          <fieldset class="choice" id="trackField">
+            <legend>신청 과정 <b aria-hidden="true">*</b></legend>
+            <div class="choice__opts">
+              <label class="choice__opt"><input type="radio" name="track" value="field" required /><span>현장 실무자 과정<small>팀장·실무자</small></span></label>
+              <label class="choice__opt"><input type="radio" name="track" value="education" /><span>교육 현장 과정<small>강사·교육/행사 기획자</small></span></label>
+              <label class="choice__opt"><input type="radio" name="track" value="community" /><span>공동체 과정<small>조직·지역 공동체 리더</small></span></label>
+              <label class="choice__opt"><input type="radio" name="track" value="undecided" /><span>아직 정하지 않음<small>상담 후 결정</small></span></label>
+            </div>
+          </fieldset>
+
+          <div class="form__row">
+            <label><span class="lbl">이름 <b aria-hidden="true">*</b></span><input name="name" type="text" autocomplete="name" required /></label>
+            <label><span class="lbl">전화번호 <b aria-hidden="true">*</b></span><input name="phone" type="tel" autocomplete="tel" placeholder="예) 010-1234-5678" required /></label>
+          </div>
+          <label><span class="lbl">이메일 <b aria-hidden="true">*</b><small>접수증(PDF)을 받을 주소</small></span><input name="email" type="email" autocomplete="email" required /></label>
+          <label><span class="lbl">소속·직무 <b aria-hidden="true">*</b></span><input name="org" type="text" autocomplete="organization-title" placeholder="예) ○○재단 · 교육팀 매니저" required /></label>
+
+          <fieldset class="choice">
+            <legend>퍼실리테이션 진행 경험</legend>
+            <div class="choice__opts choice__opts--3">
+              <label class="choice__opt"><input type="radio" name="experience" value="처음입니다" /><span>처음입니다</span></label>
+              <label class="choice__opt"><input type="radio" name="experience" value="조금 있음" /><span>조금 있음</span></label>
+              <label class="choice__opt"><input type="radio" name="experience" value="자주 진행함" /><span>자주 진행함</span></label>
+            </div>
+          </fieldset>
+
+          <label><span class="lbl">수강 동기 <b aria-hidden="true">*</b></span><textarea name="motivation" rows="4" placeholder="지금 어떤 자리에서, 어떤 고민으로 신청하시는지 적어 주세요." required></textarea></label>
+          <label><span class="lbl">강좌에 기대하는 점</span><textarea name="expectation" rows="3"></textarea></label>
+
+          <label class="hp" aria-hidden="true">웹사이트<input name="website" type="text" tabindex="-1" autocomplete="off" /></label>
+          <label class="form__agree"><input type="checkbox" name="agree" required /> 수강 안내와 접수증 발송을 위한 개인정보(이름·전화번호·이메일·소속) 수집·이용에 동의합니다.</label>
+          <button class="btn btn--primary btn--block" type="submit">수강 신청하기</button>
+          <p class="form__note">보내시면 입력하신 이메일로 <b>수강 신청 접수증(PDF)</b>이 발송됩니다.</p>
+          <p class="form__status" id="applyStatus" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="back-row">
+          <a class="back-btn" href="../index.html#course" data-back="../index.html#course">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+            강좌 소개로 돌아가기
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <p><strong>이창연의 연결LAB</strong> · 사람 × AI × 실행</p>
+      <p><a href="../index.html">메인으로</a> · <a href="https://github.com/lee-changyeon" target="_blank" rel="noopener">GitHub</a></p>
+      <p class="footer__copy">© 2026 이창연. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="../config.js"></script>
+  <script src="../form-submit.js"></script>
+  <script src="sub.js"></script>
+  <script>
+    (function () {
+      var form = document.getElementById('applyForm');
+      // 과정 페이지에서 넘어온 경우(?track=field 등) 해당 과정을 미리 선택
+      var track = new URLSearchParams(location.search).get('track');
+      if (track) {
+        var radio = form.querySelector('input[name="track"][value="' + track.replace(/[^a-z]/g, '') + '"]');
+        if (radio) radio.checked = true;
+      }
+      // 과정 선택 칸 오류 표시
+      var trackField = document.getElementById('trackField');
+      form.addEventListener('submit', function () {
+        trackField.classList.toggle('is-invalid', !form.querySelector('input[name="track"]:checked'));
+      }, true);
+      form.addEventListener('change', function (e) {
+        if (e.target.name === 'track') trackField.classList.remove('is-invalid');
+      });
+      window.SiteForm.bind(form, 'apply', { status: document.getElementById('applyStatus') });
+    })();
+  </script>
+</body>
+</html>

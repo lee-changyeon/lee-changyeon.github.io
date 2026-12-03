@@ -464,3 +464,39 @@ em { font-style: normal; color: var(--accent); }
   .sub-cta { padding: 24px 20px; }
   .sub-cta .hero__ctas, .sub-cta .hero__ctas .btn { width: 100%; }
 }
+
+/* =========================================================
+   양식 공통 보강 (이메일 전송·수강 신청)
+   ========================================================= */
+.form input[type="email"], .form input[type="tel"] {
+  width: 100%; font: inherit; font-size: 16px; font-weight: 400; color: var(--text);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; transition: border-color .2s, box-shadow .2s;
+}
+.form .hp { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; overflow: hidden; }
+.form { position: relative; }
+.form__note { font-size: 13px; color: var(--muted); text-align: center; margin-top: -6px; }
+.form__note b { color: var(--text); }
+.form__status.is-success { color: var(--text); background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; line-height: 1.6; }
+.form button[disabled] { opacity: .65; cursor: progress; transform: none; }
+.lbl small { font-weight: 500; color: var(--muted); margin-left: 4px; }
+
+.choice { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; }
+.choice legend { font-size: 14px; font-weight: 700; margin-bottom: 8px; padding: 0; }
+.choice legend b { color: var(--accent-ink); }
+.choice__opts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.choice__opt { position: relative; display: flex !important; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); cursor: pointer; font-weight: 600 !important; transition: border-color .2s, background-color .2s; }
+.choice__opt input { margin-top: 4px; accent-color: var(--accent); flex: none; width: 16px; height: 16px; }
+.choice__opt small { display: block; font-weight: 500; color: var(--muted); font-size: 13px; }
+.choice__opt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.choice.is-invalid .choice__opt { border-color: var(--accent); }
+.choice__opts--3 { grid-template-columns: repeat(3, 1fr); }
+
+.apply-wrap { max-width: 820px; margin: 0 auto; }
+.apply-wrap .form { box-shadow: var(--shadow); }
+.apply-steps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.apply-steps span { font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+.apply-steps span b { color: var(--accent-ink); margin-right: 4px; }
+
+@media (max-width: 600px) {
+  .choice__opts, .choice__opts--3 { grid-template-columns: 1fr; }
+}
