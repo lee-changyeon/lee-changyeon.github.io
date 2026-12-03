@@ -10,6 +10,7 @@
  * 2) 이후 설문지가 제출될 때마다
  *    - 응답자 이메일로 "섭외 문의 접수 확인서" PDF 발송 (운영자에게 숨은참조 사본)
  *    - 응답 시트 오른쪽 칸에 접수번호·발송 상태·처리 시각 기록 (오류도 여기에 기록)
+ *    - '발송 이력' 시트에 처리할 때마다 한 줄씩 기록 (자동 제출·수동 재발송·오류 모두)
  */
 
 var CONFIG = {
@@ -42,6 +43,9 @@ var QUESTIONS = [
 var PDF_ROWS = ['name', 'org', 'email', 'phone', 'inquiryType', 'date', 'people', 'message'];
 var RECEIPT_PREFIX = 'INQ';
 var STATUS_HEADERS = ['접수번호', '발송 상태', '처리 시각'];
+/** 처리할 때마다 한 줄씩 쌓이는 기록 시트 */
+var HISTORY_SHEET = '발송 이력';
+var HISTORY_HEADERS = ['처리 시각', '처리 방식', '응답 행', '접수번호', '이름', '이메일', '결과', '상세', 'PDF', '운영자 사본'];
 
 /* =========================================================
    설치
@@ -65,6 +69,8 @@ function setup() {
     console.log('ℹ️ 이미 만든 설문지가 있어 그대로 사용합니다.');
   }
   ensureTrigger_(ss);
+  historySheet_(ss);
+  console.log('✅ "' + HISTORY_SHEET + '" 시트를 준비했습니다.');
   SpreadsheetApp.flush();
   logLinks_(form);
 }
@@ -130,25 +136,35 @@ function logLinks_(form) {
 function onFormSubmit(e) {
   var sheet = e && e.range ? e.range.getSheet() : responseSheet_();
   var row = e && e.range ? e.range.getRow() : sheet.getLastRow();
-  processRow_(sheet, row);
+  processRow_(sheet, row, '자동 (설문지 제출)');
 }
 
-/** 응답 시트의 한 줄을 처리 (재발송에도 사용) */
-function processRow_(sheet, row) {
+/** 응답 시트의 한 줄을 처리 (재발송에도 사용). via: 처리 방식 — '발송 이력'에 기록 */
+function processRow_(sheet, row, via) {
   var lock = LockService.getScriptLock();
   lock.waitLock(30000);
   var stage = '읽기';
+  var c = null;
+  var log = { via: via || '수동 재처리', row: row, pdfName: '', ownerCopy: '' };
   var cols = ensureStatusHeaders_(sheet);
+
+  // 응답 시트 상태 칸 + '발송 이력' 시트에 함께 기록
+  function finish(receiptNo, status, result) {
+    writeStatus_(sheet, row, cols, receiptNo, status);
+    log.receiptNo = receiptNo; log.status = status; log.result = result;
+    logHistory_(sheet.getParent(), c, log);
+  }
+
   try {
-    var c = readRow_(sheet, row);
+    c = readRow_(sheet, row);
 
     stage = '검사';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email)) { writeStatus_(sheet, row, cols, '', '발송 안 함: 이메일 형식 오류'); return; }
-    if (!c.agree) { writeStatus_(sheet, row, cols, '', '발송 안 함: 개인정보 동의 없음'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email)) { finish('', '발송 안 함: 이메일 형식 오류', '발송 안 함'); return; }
+    if (!c.agree) { finish('', '발송 안 함: 개인정보 동의 없음', '발송 안 함'); return; }
 
     stage = '발송 한도';
     var limited = rateLimit_(c.email);
-    if (limited) { writeStatus_(sheet, row, cols, '', '발송 안 함: ' + limited); return; }
+    if (limited) { finish('', '발송 안 함: ' + limited, '발송 제한'); return; }
 
     var now = new Date();
     c.receiptNo = c.receiptNo || receiptNo_(now);
@@ -159,18 +175,53 @@ function processRow_(sheet, row) {
     try { pdf = buildPdf_(c); } catch (err) { pdfError = msg_(err); console.error('[PDF] ' + pdfError); }
 
     stage = '메일 보내기';
-    sendMail_(c, pdf);
+    var sent = sendMail_(c, pdf);
+    log.pdfName = pdf ? pdf.getName() : '없음 (PDF 오류: ' + pdfError + ')';
+    log.ownerCopy = sent && sent.ownerCopy ? '보냄' : '안 보냄';
 
-    writeStatus_(sheet, row, cols, c.receiptNo,
-      pdf ? '발송 완료' : '발송 완료 (PDF 없이 · PDF 오류: ' + pdfError + ')');
+    finish(c.receiptNo,
+      pdf ? '발송 완료' : '발송 완료 (PDF 없이 · PDF 오류: ' + pdfError + ')',
+      pdf ? '발송 완료' : '발송 완료 (PDF 없이)');
   } catch (err) {
     console.error('[' + stage + '] ' + (err && err.stack ? err.stack : err));
-    writeStatus_(sheet, row, cols, '', '오류 [' + stage + ']: ' + msg_(err));
+    try { finish('', '오류 [' + stage + ']: ' + msg_(err), '오류'); } catch (e2) { console.error(e2); }
   } finally {
     lock.releaseLock();
   }
 }
 
+/* ---------------- 발송 이력 시트 ---------------- */
+
+function historySheet_(ss) {
+  var sh = ss.getSheetByName(HISTORY_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(HISTORY_SHEET);
+    sh.appendRow(HISTORY_HEADERS);
+    sh.getRange(1, 1, 1, HISTORY_HEADERS.length).setFontWeight('bold').setBackground('#1f2a44').setFontColor('#ffffff');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+/** 처리 1건을 '발송 이력' 시트 맨 아래에 추가 (기록 실패가 발송을 막지 않도록 오류는 삼킴) */
+function logHistory_(ss, c, log) {
+  try {
+    historySheet_(ss).appendRow([
+      Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy.MM.dd HH:mm:ss'),
+      log.via,
+      log.row,
+      log.receiptNo || '',
+      c ? c.name : '',
+      c ? c.email : '',
+      log.result || '',
+      log.status || '',
+      log.pdfName || '',
+      log.ownerCopy || ''
+    ]);
+  } catch (err) {
+    console.error('[발송 이력 기록] ' + msg_(err));
+  }
+}
 function readRow_(sheet, row) {
   var lastCol = sheet.getLastColumn();
   var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
@@ -257,6 +308,7 @@ function sendMail_(c, pdf) {
     if (CONFIG.NOTIFY_OWNER) options.bcc = owner;
   }
   MailApp.sendEmail(c.email, subject, text, options);
+  return { ownerCopy: !!options.bcc };
 }
 
 /* =========================================================
@@ -344,6 +396,7 @@ function diagnose() {
     ['계정', function () { return Session.getEffectiveUser().getEmail() || '(읽을 수 없음)'; }],
     ['메일 권한·남은 발송 한도', function () { return '오늘 남은 발송 가능 건수: ' + MailApp.getRemainingDailyQuota(); }],
     ['설문지 연결', function () { var id = PropertiesService.getScriptProperties().getProperty('FORM_ID'); return id ? FormApp.openById(id).getTitle() : '아직 setup() 전'; }],
+    ['발송 이력 시트', function () { var sh = historySheet_(SpreadsheetApp.getActiveSpreadsheet()); return '기록 ' + Math.max(sh.getLastRow() - 1, 0) + '건'; }],
     ['제출 트리거', function () { return ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'onFormSubmit'; }).length + '개'; }],
     ['PDF 만들기', function () {
       var c = { name: '점검', email: 'check@example.com', receiptNo: receiptNo_(new Date()), submittedAt: '점검' };
@@ -361,13 +414,13 @@ function diagnose() {
 function processLastResponse() {
   var sheet = responseSheet_();
   if (sheet.getLastRow() < 2) { console.log('응답이 아직 없습니다.'); return; }
-  processRow_(sheet, sheet.getLastRow());
+  processRow_(sheet, sheet.getLastRow(), '수동 (마지막 응답 재처리)');
   console.log('처리 결과는 응답 시트의 "발송 상태" 칸을 확인하세요.');
 }
 
 /** 특정 줄 번호를 다시 처리: 아래 숫자를 바꾼 뒤 실행 */
 function resendRow() {
   var ROW = 2;
-  processRow_(responseSheet_(), ROW);
+  processRow_(responseSheet_(), ROW, '수동 (' + ROW + '행 재발송)');
   console.log(ROW + '번째 줄을 다시 처리했습니다. "발송 상태" 칸을 확인하세요.');
 }
