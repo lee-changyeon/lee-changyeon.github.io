@@ -43,42 +43,14 @@
 
     <section class="section section--alt" style="padding-top:64px">
       <div class="container apply-wrap">
-        <form class="form" id="applyForm" novalidate>
-          <fieldset class="choice" id="trackField">
-            <legend>신청 과정 <b aria-hidden="true">*</b></legend>
-            <div class="choice__opts">
-              <label class="choice__opt"><input type="radio" name="track" value="field" required /><span>현장 실무자 과정<small>팀장·실무자</small></span></label>
-              <label class="choice__opt"><input type="radio" name="track" value="education" /><span>교육 현장 과정<small>강사·교육/행사 기획자</small></span></label>
-              <label class="choice__opt"><input type="radio" name="track" value="community" /><span>공동체 과정<small>조직·지역 공동체 리더</small></span></label>
-              <label class="choice__opt"><input type="radio" name="track" value="undecided" /><span>아직 정하지 않음<small>상담 후 결정</small></span></label>
-            </div>
-          </fieldset>
-
-          <div class="form__row">
-            <label><span class="lbl">이름 <b aria-hidden="true">*</b></span><input name="name" type="text" autocomplete="name" required /></label>
-            <label><span class="lbl">전화번호 <b aria-hidden="true">*</b></span><input name="phone" type="tel" autocomplete="tel" placeholder="예) 010-1234-5678" required /></label>
+        <div class="gform gform--light" data-gform="apply">
+          <div class="gform__head">
+            <p class="gform__title">수강 신청서</p>
+            <p class="gform__note">보내시면 입력하신 이메일로 <b>수강 신청 접수증(PDF)</b>이 발송됩니다.</p>
           </div>
-          <label><span class="lbl">이메일 <b aria-hidden="true">*</b><small>접수증(PDF)을 받을 주소</small></span><input name="email" type="email" autocomplete="email" required /></label>
-          <label><span class="lbl">소속·직무 <b aria-hidden="true">*</b></span><input name="org" type="text" autocomplete="organization-title" placeholder="예) ○○재단 · 교육팀 매니저" required /></label>
-
-          <fieldset class="choice">
-            <legend>퍼실리테이션 진행 경험</legend>
-            <div class="choice__opts choice__opts--3">
-              <label class="choice__opt"><input type="radio" name="experience" value="처음입니다" /><span>처음입니다</span></label>
-              <label class="choice__opt"><input type="radio" name="experience" value="조금 있음" /><span>조금 있음</span></label>
-              <label class="choice__opt"><input type="radio" name="experience" value="자주 진행함" /><span>자주 진행함</span></label>
-            </div>
-          </fieldset>
-
-          <label><span class="lbl">수강 동기 <b aria-hidden="true">*</b></span><textarea name="motivation" rows="4" placeholder="지금 어떤 자리에서, 어떤 고민으로 신청하시는지 적어 주세요." required></textarea></label>
-          <label><span class="lbl">강좌에 기대하는 점</span><textarea name="expectation" rows="3"></textarea></label>
-
-          <label class="hp" aria-hidden="true">웹사이트<input name="website" type="text" tabindex="-1" autocomplete="off" /></label>
-          <label class="form__agree"><input type="checkbox" name="agree" required /> 수강 안내와 접수증 발송을 위한 개인정보(이름·전화번호·이메일·소속) 수집·이용에 동의합니다.</label>
-          <button class="btn btn--primary btn--block" type="submit">수강 신청하기</button>
-          <p class="form__note">보내시면 입력하신 이메일로 <b>수강 신청 접수증(PDF)</b>이 발송됩니다.</p>
-          <p class="form__status" id="applyStatus" role="status" aria-live="polite"></p>
-        </form>
+          <div class="gform__frame" data-gform-frame></div>
+          <p class="gform__alt"><a data-gform-link href="#" target="_blank" rel="noopener">신청서가 보이지 않으면 새 창에서 열기 ↗</a></p>
+        </div>
 
         <div class="back-row">
           <a class="back-btn" href="../index.html#course" data-back="../index.html#course">
@@ -99,27 +71,7 @@
   </footer>
 
   <script src="../config.js"></script>
-  <script src="../form-submit.js"></script>
+  <script src="../gform-embed.js"></script>
   <script src="sub.js"></script>
-  <script>
-    (function () {
-      var form = document.getElementById('applyForm');
-      // 과정 페이지에서 넘어온 경우(?track=field 등) 해당 과정을 미리 선택
-      var track = new URLSearchParams(location.search).get('track');
-      if (track) {
-        var radio = form.querySelector('input[name="track"][value="' + track.replace(/[^a-z]/g, '') + '"]');
-        if (radio) radio.checked = true;
-      }
-      // 과정 선택 칸 오류 표시
-      var trackField = document.getElementById('trackField');
-      form.addEventListener('submit', function () {
-        trackField.classList.toggle('is-invalid', !form.querySelector('input[name="track"]:checked'));
-      }, true);
-      form.addEventListener('change', function (e) {
-        if (e.target.name === 'track') trackField.classList.remove('is-invalid');
-      });
-      window.SiteForm.bind(form, 'apply', { status: document.getElementById('applyStatus') });
-    })();
-  </script>
 </body>
 </html>

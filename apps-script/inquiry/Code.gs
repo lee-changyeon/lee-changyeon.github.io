@@ -1,0 +1,373 @@
+/**
+ * 섭외 문의 — 구글 설문지 응답 시트용 Apps Script
+ *
+ * 붙여 넣는 곳: "섭외 문의 응답" 스프레드시트 → 확장 프로그램 → Apps Script
+ *
+ * 1) setup() 한 번 실행
+ *    - 섭외 문의 설문지를 만들고 이 스프레드시트를 응답 시트로 연결
+ *    - 설문지 제출 트리거(onFormSubmit) 설치
+ *    - 홈페이지에 넣을 설문지 주소를 실행 로그에 출력
+ * 2) 이후 설문지가 제출될 때마다
+ *    - 응답자 이메일로 "섭외 문의 접수 확인서" PDF 발송 (운영자에게 숨은참조 사본)
+ *    - 응답 시트 오른쪽 칸에 접수번호·발송 상태·처리 시각 기록 (오류도 여기에 기록)
+ */
+
+var CONFIG = {
+  FORM_TITLE: '섭외 문의 | 이창연',
+  FORM_DESCRIPTION: '원탁토론·워크숍·강의·AI 콘텐츠 기획 섭외 문의를 받습니다.\n보내 주시면 입력하신 이메일로 접수 확인서(PDF)가 발송되고, 내용을 확인한 뒤 회신드립니다.',
+  CONFIRMATION: '문의가 접수되었습니다. 입력하신 이메일로 섭외 문의 접수 확인서(PDF)를 보냈습니다. 메일이 보이지 않으면 스팸함도 확인해 주세요.',
+  SENDER_NAME: '이창연 | 연결LAB',
+  SITE_URL: 'https://lee-changyeon.github.io',
+  NOTIFY_OWNER: true,          // 운영자(이 스크립트 소유자)에게 숨은참조로 사본 보내기
+  MAX_PER_EMAIL_PER_HOUR: 3,   // 같은 이메일로 1시간 최대 발송 건수
+  TIMEZONE: 'Asia/Seoul'
+};
+
+/** 설문지 질문 = 응답 시트 열 제목. 제목을 바꾸면 스크립트도 같이 바꿔야 합니다. */
+var QUESTIONS = [
+  { key: 'name', title: '이름', type: 'text', required: true },
+  { key: 'org', title: '소속', type: 'text', required: true },
+  { key: 'email', title: '이메일', type: 'email', required: true, help: '접수 확인서(PDF)를 받을 주소' },
+  { key: 'phone', title: '전화번호', type: 'text', help: '예) 010-1234-5678' },
+  { key: 'inquiryType', title: '문의 유형', type: 'choice', required: true,
+    choices: ['원탁토론·시민참여 토론', '참여형 워크숍', '교육·강의', 'AI 콘텐츠 기획', '기타'] },
+  { key: 'date', title: '희망 일정', type: 'text', help: '예) 2027년 3월 중' },
+  { key: 'people', title: '예상 인원', type: 'text', help: '예) 40명' },
+  { key: 'message', title: '문의 내용', type: 'paragraph', required: true },
+  { key: 'agree', title: '개인정보 수집·이용 동의', type: 'agree', required: true,
+    help: '문의 답변과 접수 확인서 발송을 위해 이름·소속·이메일·전화번호를 수집·이용합니다.' }
+];
+
+/** PDF에 표시할 항목 (순서대로) */
+var PDF_ROWS = ['name', 'org', 'email', 'phone', 'inquiryType', 'date', 'people', 'message'];
+var RECEIPT_PREFIX = 'INQ';
+var STATUS_HEADERS = ['접수번호', '발송 상태', '처리 시각'];
+
+/* =========================================================
+   설치
+   ========================================================= */
+
+function setup() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var props = PropertiesService.getScriptProperties();
+  var form;
+  var formId = props.getProperty('FORM_ID');
+  if (formId) {
+    try { form = FormApp.openById(formId); } catch (e) { form = null; }
+  }
+  if (!form) {
+    form = FormApp.create(CONFIG.FORM_TITLE);
+    buildForm_(form);
+    form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
+    props.setProperty('FORM_ID', form.getId());
+    console.log('✅ 설문지를 만들고 이 스프레드시트를 응답 시트로 연결했습니다.');
+  } else {
+    console.log('ℹ️ 이미 만든 설문지가 있어 그대로 사용합니다.');
+  }
+  ensureTrigger_(ss);
+  SpreadsheetApp.flush();
+  logLinks_(form);
+}
+
+function buildForm_(form) {
+  form.setDescription(CONFIG.FORM_DESCRIPTION)
+    .setConfirmationMessage(CONFIG.CONFIRMATION)
+    .setCollectEmail(false)
+    .setAllowResponseEdits(false)
+    .setShowLinkToRespondAgain(false)
+    .setProgressBar(false);
+  QUESTIONS.forEach(function (q) {
+    var item;
+    if (q.type === 'text' || q.type === 'email') {
+      item = form.addTextItem().setTitle(q.title);
+      if (q.type === 'email') {
+        item.setValidation(FormApp.createTextValidation().requireTextIsEmail()
+          .setHelpText('이메일 주소 형식으로 입력해 주세요.').build());
+      }
+    } else if (q.type === 'paragraph') {
+      item = form.addParagraphTextItem().setTitle(q.title);
+    } else if (q.type === 'choice') {
+      item = form.addMultipleChoiceItem().setTitle(q.title).setChoiceValues(q.choices);
+    } else if (q.type === 'agree') {
+      item = form.addCheckboxItem().setTitle(q.title).setChoiceValues(['동의합니다']);
+    }
+    if (q.help) item.setHelpText(q.help);
+    if (q.required) item.setRequired(true);
+  });
+}
+
+function ensureTrigger_(ss) {
+  var exists = ScriptApp.getProjectTriggers().some(function (t) {
+    return t.getHandlerFunction() === 'onFormSubmit';
+  });
+  if (!exists) {
+    ScriptApp.newTrigger('onFormSubmit').forSpreadsheet(ss).onFormSubmit().create();
+    console.log('✅ 설문지 제출 트리거를 설치했습니다.');
+  } else {
+    console.log('ℹ️ 제출 트리거가 이미 있습니다.');
+  }
+}
+
+/** 홈페이지 config.js에 넣을 주소 출력 */
+function formLinks() {
+  var id = PropertiesService.getScriptProperties().getProperty('FORM_ID');
+  if (!id) { console.log('❌ 아직 setup()을 실행하지 않았습니다.'); return; }
+  logLinks_(FormApp.openById(id));
+}
+
+function logLinks_(form) {
+  console.log('설문지 편집 주소: ' + form.getEditUrl());
+  console.log('응답 주소(공유용): ' + form.getPublishedUrl());
+  console.log('▼ 아래 한 줄을 홈페이지 config.js에 넣어 주세요 (또는 Claude에게 전달)');
+  console.log("INQUIRY_FORM_URL: '" + form.getPublishedUrl() + "'");
+}
+
+/* =========================================================
+   제출 처리
+   ========================================================= */
+
+/** 설문지 제출 트리거가 호출 */
+function onFormSubmit(e) {
+  var sheet = e && e.range ? e.range.getSheet() : responseSheet_();
+  var row = e && e.range ? e.range.getRow() : sheet.getLastRow();
+  processRow_(sheet, row);
+}
+
+/** 응답 시트의 한 줄을 처리 (재발송에도 사용) */
+function processRow_(sheet, row) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  var stage = '읽기';
+  var cols = ensureStatusHeaders_(sheet);
+  try {
+    var c = readRow_(sheet, row);
+
+    stage = '검사';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email)) { writeStatus_(sheet, row, cols, '', '발송 안 함: 이메일 형식 오류'); return; }
+    if (!c.agree) { writeStatus_(sheet, row, cols, '', '발송 안 함: 개인정보 동의 없음'); return; }
+
+    stage = '발송 한도';
+    var limited = rateLimit_(c.email);
+    if (limited) { writeStatus_(sheet, row, cols, '', '발송 안 함: ' + limited); return; }
+
+    var now = new Date();
+    c.receiptNo = c.receiptNo || receiptNo_(now);
+    c.submittedAt = Utilities.formatDate(c.timestamp || now, CONFIG.TIMEZONE, 'yyyy.MM.dd HH:mm');
+
+    stage = 'PDF 만들기';
+    var pdf = null, pdfError = '';
+    try { pdf = buildPdf_(c); } catch (err) { pdfError = msg_(err); console.error('[PDF] ' + pdfError); }
+
+    stage = '메일 보내기';
+    sendMail_(c, pdf);
+
+    writeStatus_(sheet, row, cols, c.receiptNo,
+      pdf ? '발송 완료' : '발송 완료 (PDF 없이 · PDF 오류: ' + pdfError + ')');
+  } catch (err) {
+    console.error('[' + stage + '] ' + (err && err.stack ? err.stack : err));
+    writeStatus_(sheet, row, cols, '', '오류 [' + stage + ']: ' + msg_(err));
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function readRow_(sheet, row) {
+  var lastCol = sheet.getLastColumn();
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var values = sheet.getRange(row, 1, 1, lastCol).getValues()[0];
+  var byTitle = {};
+  headers.forEach(function (h, i) { byTitle[String(h).trim()] = values[i]; });
+  var c = { timestamp: values[0] instanceof Date ? values[0] : null, receiptNo: byTitle['접수번호'] || '' };
+  QUESTIONS.forEach(function (q) {
+    var v = byTitle[q.title];
+    c[q.key] = String(v == null ? '' : v).trim().slice(0, 2000);
+  });
+  c.email = c.email.toLowerCase();
+  c.agree = c.agree.indexOf('동의') !== -1;
+  return c;
+}
+
+function ensureStatusHeaders_(sheet) {
+  var lastCol = Math.max(sheet.getLastColumn(), 1);
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) { return String(h).trim(); });
+  var cols = {};
+  STATUS_HEADERS.forEach(function (h) {
+    var idx = headers.indexOf(h);
+    if (idx === -1) {
+      lastCol += 1;
+      sheet.getRange(1, lastCol).setValue(h).setFontWeight('bold').setBackground('#fde6e0');
+      headers.push(h);
+      idx = lastCol - 1;
+    }
+    cols[h] = idx + 1;
+  });
+  return cols;
+}
+
+function writeStatus_(sheet, row, cols, receiptNo, status) {
+  if (receiptNo) sheet.getRange(row, cols['접수번호']).setValue(receiptNo);
+  sheet.getRange(row, cols['발송 상태']).setValue(status);
+  sheet.getRange(row, cols['처리 시각']).setValue(Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy.MM.dd HH:mm:ss'));
+}
+
+function responseSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheets = ss.getSheets().filter(function (s) { return s.getFormUrl && s.getFormUrl(); });
+  return sheets[0] || ss.getSheets()[0];
+}
+
+function rateLimit_(email) {
+  if (MailApp.getRemainingDailyQuota() < 2) return '오늘 메일 발송 한도 초과';
+  var cache = CacheService.getScriptCache();
+  var key = 'e:' + Utilities.base64EncodeWebSafe(email);
+  var count = Number(cache.get(key) || 0);
+  if (count >= CONFIG.MAX_PER_EMAIL_PER_HOUR) return '같은 이메일 1시간 ' + CONFIG.MAX_PER_EMAIL_PER_HOUR + '건 초과';
+  cache.put(key, String(count + 1), 3600);
+  return '';
+}
+
+function receiptNo_(now) {
+  return RECEIPT_PREFIX + '-' + Utilities.formatDate(now, CONFIG.TIMEZONE, 'yyMMdd-HHmm') + '-' + Math.floor(Math.random() * 900 + 100);
+}
+
+function msg_(err) { return String(err && err.message ? err.message : err).slice(0, 200); }
+
+/* =========================================================
+   메일
+   ========================================================= */
+
+function sendMail_(c, pdf) {
+  var subject = '[이창연] 섭외 문의가 접수되었습니다 (' + c.receiptNo + ')';
+  var lead = '보내 주신 섭외 문의가 정상적으로 접수되었습니다. 내용을 확인한 뒤 입력하신 연락처로 회신드리겠습니다.';
+  var attach = pdf ? '접수 내용은 첨부한 PDF에서 확인하실 수 있습니다.' : '접수 내용은 아래와 같습니다.';
+  var summary = PDF_ROWS.map(function (k) { return label_(k) + ': ' + (c[k] || '-'); }).join('\n');
+  var text = c.name + '님, 안녕하세요.\n\n' + lead + '\n\n접수번호: ' + c.receiptNo + '\n' + attach +
+    (pdf ? '' : '\n\n' + summary) + '\n\n이창연 드림\n' + CONFIG.SITE_URL;
+  var html = '<div style="' + FONT_ + 'font-size:15px;line-height:1.8;color:#1d2433;max-width:560px;">' +
+    '<p><b>' + esc_(c.name) + '</b>님, 안녕하세요.</p><p>' + lead + '</p>' +
+    '<p style="padding:12px 16px;background:#faf7f2;border-left:4px solid #e8573f;">접수번호 <b>' + esc_(c.receiptNo) + '</b><br>' + attach + '</p>' +
+    (pdf ? '' : '<p style="font-size:14px;color:#5d6677;">' + esc_(summary) + '</p>') +
+    '<p>이창연 드림<br><a href="' + CONFIG.SITE_URL + '" style="color:#c8432d;">' + CONFIG.SITE_URL + '</a></p>' +
+    '<p style="font-size:12px;color:#9aa1ad;">본인이 문의하지 않았다면 이 메일을 무시하셔도 됩니다.</p></div>';
+  var options = { name: CONFIG.SENDER_NAME, htmlBody: html };
+  if (pdf) options.attachments = [pdf];
+  var owner = Session.getEffectiveUser().getEmail();
+  if (owner) {
+    options.replyTo = owner;
+    if (CONFIG.NOTIFY_OWNER) options.bcc = owner;
+  }
+  MailApp.sendEmail(c.email, subject, text, options);
+}
+
+/* =========================================================
+   PDF — 섭외 문의 접수 확인서 (네이비 머리띠, 공문서형)
+   ========================================================= */
+
+var FONT_ = "font-family:'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;";
+
+function buildPdf_(c) {
+  var name = '섭외문의_접수확인서_' + c.receiptNo + '.pdf';
+  return Utilities.newBlob(receiptHtml_(c), MimeType.HTML, 'receipt.html').getAs(MimeType.PDF).setName(name);
+}
+
+function receiptHtml_(c) {
+  return '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:16mm 16mm 18mm;}</style></head>' +
+  '<body style="margin:0;' + FONT_ + 'color:#1d2433;">' +
+  '<table width="100%" cellspacing="0" cellpadding="0" style="background:#1f2a44;">' +
+    '<tr><td style="padding:26px 28px;">' +
+      '<div style="font-size:9pt;font-weight:bold;letter-spacing:3px;color:#ff8a75;">INQUIRY RECEIPT</div>' +
+      '<div style="font-size:21pt;font-weight:bold;color:#ffffff;margin-top:6px;">섭외 문의 접수 확인서</div>' +
+    '</td>' +
+    '<td style="padding:26px 28px;text-align:right;vertical-align:bottom;color:#c9cfdb;font-size:9.5pt;line-height:1.7;">' +
+      '접수번호 <b style="color:#ffffff;">' + esc_(c.receiptNo) + '</b><br>접수일시 ' + esc_(c.submittedAt) +
+    '</td></tr>' +
+  '</table>' +
+  '<table width="100%" cellspacing="0" cellpadding="0"><tr><td style="height:5px;background:#e8573f;"></td></tr></table>' +
+  '<p style="font-size:12.5pt;line-height:1.8;margin:28px 0 6px;"><b>' + esc_(c.name) + '</b>님, 안녕하세요.<br>' +
+  '보내 주신 섭외 문의가 아래 내용으로 정상 접수되었습니다.</p>' +
+  '<p style="font-size:10.5pt;color:#5d6677;margin:0 0 22px;">내용을 확인한 뒤 입력하신 연락처로 회신드리겠습니다.</p>' +
+  '<div style="font-size:10pt;font-weight:bold;color:#e8573f;letter-spacing:2px;margin-bottom:6px;">문의 내용</div>' +
+  '<table width="100%" cellspacing="0" cellpadding="0" style="border-top:2px solid #1f2a44;">' + rows_(c, '#1f2a44', '#e3ddd2') + '</table>' +
+  '<div style="font-size:10pt;font-weight:bold;color:#e8573f;letter-spacing:2px;margin:28px 0 10px;">진행 순서</div>' +
+  '<table width="100%" cellspacing="6" cellpadding="0"><tr>' +
+    step_('01', '내용 확인', '목적·일정·인원을 확인합니다') +
+    step_('02', '진행안 제안', '규모와 목적에 맞는 진행 방식을 제안합니다') +
+    step_('03', '일정 확정', '협의를 거쳐 일정과 세부 사항을 정합니다') +
+  '</tr></table>' +
+  footer_('본 문서는 문의 접수를 확인하는 안내문이며, 계약이나 일정 확정을 뜻하지 않습니다.') +
+  '</body></html>';
+}
+
+function label_(key) {
+  for (var i = 0; i < QUESTIONS.length; i++) if (QUESTIONS[i].key === key) return QUESTIONS[i].title;
+  return key;
+}
+
+function rows_(c, labelColor, lineColor) {
+  return PDF_ROWS.map(function (k) {
+    var v = c[k];
+    return '<tr>' +
+      '<th style="width:110px;white-space:nowrap;text-align:left;vertical-align:top;padding:9px 12px;font-size:11pt;color:' + labelColor + ';border-bottom:1px solid ' + lineColor + ';">' + label_(k) + '</th>' +
+      '<td style="padding:9px 12px;font-size:11pt;color:#1d2433;border-bottom:1px solid ' + lineColor + ';line-height:1.6;">' + (v ? esc_(v) : '<span style="color:#9aa1ad;">-</span>') + '</td>' +
+      '</tr>';
+  }).join('');
+}
+
+function step_(no, title, desc) {
+  return '<td style="vertical-align:top;background:#f2ede4;padding:14px 14px;width:33%;">' +
+    '<div style="font-size:8.5pt;font-weight:bold;color:#1f2a44;letter-spacing:1px;">' + no + '</div>' +
+    '<div style="font-size:11pt;font-weight:bold;margin:4px 0 4px;">' + title + '</div>' +
+    '<div style="font-size:9pt;color:#5d6677;line-height:1.5;">' + desc + '</div></td>';
+}
+
+function footer_(note) {
+  return '<table width="100%" cellspacing="0" cellpadding="0" style="margin-top:26px;border-top:1px solid #e3ddd2;">' +
+    '<tr><td style="padding-top:14px;font-size:9pt;color:#5d6677;line-height:1.7;">' +
+      '<b style="color:#1f2a44;">이창연</b> · 원탁토론 전문 퍼실리테이터 · 이창연의 연결LAB (사람 × AI × 실행)<br>' +
+      esc_(CONFIG.SITE_URL) + '<br><span style="color:#9aa1ad;">' + note + '</span>' +
+    '</td></tr></table>';
+}
+
+function esc_(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/\n/g, '<br>');
+}
+
+/* =========================================================
+   점검·재발송 (편집기에서 직접 실행)
+   ========================================================= */
+
+/** 메일을 보내지 않고 권한·한도·PDF 만들기를 점검 */
+function diagnose() {
+  var steps = [
+    ['계정', function () { return Session.getEffectiveUser().getEmail() || '(읽을 수 없음)'; }],
+    ['메일 권한·남은 발송 한도', function () { return '오늘 남은 발송 가능 건수: ' + MailApp.getRemainingDailyQuota(); }],
+    ['설문지 연결', function () { var id = PropertiesService.getScriptProperties().getProperty('FORM_ID'); return id ? FormApp.openById(id).getTitle() : '아직 setup() 전'; }],
+    ['제출 트리거', function () { return ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'onFormSubmit'; }).length + '개'; }],
+    ['PDF 만들기', function () {
+      var c = { name: '점검', email: 'check@example.com', receiptNo: receiptNo_(new Date()), submittedAt: '점검' };
+      PDF_ROWS.forEach(function (k) { c[k] = c[k] || '점검'; });
+      var pdf = buildPdf_(c); return pdf.getName() + ' (' + Math.round(pdf.getBytes().length / 1024) + 'KB)';
+    }]
+  ];
+  steps.forEach(function (s) {
+    try { console.log('✅ ' + s[0] + ' — ' + s[1]()); }
+    catch (err) { console.log('❌ ' + s[0] + ' — ' + msg_(err)); }
+  });
+}
+
+/** 응답 시트의 마지막 응답을 다시 처리 (시험·재발송용) */
+function processLastResponse() {
+  var sheet = responseSheet_();
+  if (sheet.getLastRow() < 2) { console.log('응답이 아직 없습니다.'); return; }
+  processRow_(sheet, sheet.getLastRow());
+  console.log('처리 결과는 응답 시트의 "발송 상태" 칸을 확인하세요.');
+}
+
+/** 특정 줄 번호를 다시 처리: 아래 숫자를 바꾼 뒤 실행 */
+function resendRow() {
+  var ROW = 2;
+  processRow_(responseSheet_(), ROW);
+  console.log(ROW + '번째 줄을 다시 처리했습니다. "발송 상태" 칸을 확인하세요.');
+}

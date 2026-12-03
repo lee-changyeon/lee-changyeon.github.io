@@ -146,9 +146,4 @@
     });
   });
 
-  /* ---------- 섭외 문의 양식: 접수 확인 PDF 메일 발송 (form-submit.js) ---------- */
-  var form = document.getElementById('contactForm');
-  if (form && window.SiteForm) {
-    window.SiteForm.bind(form, 'inquiry', { status: document.getElementById('formStatus') });
-  }
 })();

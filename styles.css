@@ -502,3 +502,24 @@ em { font-style: normal; color: var(--accent); }
 }
 
 .form__detail { display: inline-block; margin-top: 6px; font-size: 12.5px; color: var(--muted); word-break: break-all; }
+
+/* =========================================================
+   구글 설문지 임베드
+   ========================================================= */
+.gform { background: var(--surface); color: var(--text); border-radius: var(--radius); box-shadow: var(--shadow-lg); padding: 22px 22px 16px; }
+.gform__head { padding: 4px 6px 16px; border-bottom: 1px dashed var(--line); margin-bottom: 12px; }
+.gform__title { font-size: 20px; font-weight: 800; }
+.gform__note { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.gform__note b { color: var(--text); }
+.gform__frame { border-radius: 12px; overflow: hidden; background: #fff; }
+.gform__frame iframe { display: block; width: 100%; height: 1500px; border: 0; }
+.gform[data-gform="apply"] .gform__frame iframe { height: 1900px; }
+.gform__alt { margin-top: 12px; text-align: center; font-size: 14px; }
+.gform__alt a { color: var(--accent-ink); font-weight: 700; text-underline-offset: 3px; }
+.gform.is-pending .gform__frame { background: var(--bg-alt); }
+.gform__pending { padding: 56px 20px; text-align: center; color: var(--muted); font-weight: 600; }
+@media (max-width: 600px) {
+  .gform { padding: 14px 10px 12px; }
+  .gform__frame iframe { height: 1750px; }
+  .gform[data-gform="apply"] .gform__frame iframe { height: 2200px; }
+}

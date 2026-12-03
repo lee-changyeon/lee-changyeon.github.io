@@ -436,36 +436,14 @@
             <li><a href="https://github.com/lee-changyeon" target="_blank" rel="noopener">GitHub 방문하기 →</a></li>
           </ul>
         </div>
-        <form class="form reveal" id="contactForm" novalidate>
-          <div class="form__row">
-            <label><span class="lbl">이름 <b aria-hidden="true">*</b></span><input name="name" type="text" autocomplete="name" required /></label>
-            <label><span class="lbl">소속 <b aria-hidden="true">*</b></span><input name="org" type="text" autocomplete="organization" required /></label>
+        <div class="gform reveal" data-gform="inquiry">
+          <div class="gform__head">
+            <p class="gform__title">섭외 문의서</p>
+            <p class="gform__note">보내시면 입력하신 이메일로 <b>섭외 문의 접수 확인서(PDF)</b>가 발송됩니다.</p>
           </div>
-          <div class="form__row">
-            <label><span class="lbl">이메일 <b aria-hidden="true">*</b></span><input name="email" type="email" autocomplete="email" placeholder="접수 확인서를 받을 주소" required /></label>
-            <label><span class="lbl">전화번호</span><input name="phone" type="tel" autocomplete="tel" placeholder="예) 010-1234-5678" /></label>
-          </div>
-          <div class="form__row">
-            <label><span class="lbl">문의 유형</span>
-              <select name="inquiryType">
-                <option>원탁토론·시민참여 토론</option>
-                <option>참여형 워크숍</option>
-                <option>교육·강의</option>
-                <option>AI 콘텐츠 기획</option>
-                <option>기타</option>
-              </select>
-            </label>
-            <label><span class="lbl">희망 일정</span><input name="date" type="text" placeholder="예) 2027년 3월 중" /></label>
-          </div>
-          <label><span class="lbl">예상 인원</span><input name="people" type="text" placeholder="예) 40명" /></label>
-          <label><span class="lbl">문의 내용 <b aria-hidden="true">*</b></span><textarea name="message" rows="5" required></textarea></label>
-          <!-- 봇 차단용 숨은 칸: 사람에게는 보이지 않습니다 -->
-          <label class="hp" aria-hidden="true">웹사이트<input name="website" type="text" tabindex="-1" autocomplete="off" /></label>
-          <label class="form__agree"><input type="checkbox" name="agree" required /> 문의 답변과 접수 확인서 발송을 위한 개인정보(이름·소속·이메일·전화번호) 수집·이용에 동의합니다.</label>
-          <button class="btn btn--primary btn--block" type="submit">문의 보내기</button>
-          <p class="form__note">보내시면 입력하신 이메일로 <b>섭외 문의 접수 확인서(PDF)</b>가 발송됩니다.</p>
-          <p class="form__status" id="formStatus" role="status" aria-live="polite"></p>
-        </form>
+          <div class="gform__frame" data-gform-frame></div>
+          <p class="gform__alt"><a data-gform-link href="#" target="_blank" rel="noopener">문의서가 보이지 않으면 새 창에서 열기 ↗</a></p>
+        </div>
       </div>
     </section>
   </main>
@@ -528,7 +506,7 @@
   </dialog>
 
   <script src="config.js"></script>
-  <script src="form-submit.js"></script>
+  <script src="gform-embed.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
