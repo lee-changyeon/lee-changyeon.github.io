@@ -10,6 +10,7 @@
     too_many: '같은 이메일로 짧은 시간에 여러 번 보내셨습니다. 잠시 후 다시 시도해 주세요.',
     quota: '오늘 접수량이 많아 잠시 접수가 어렵습니다. 내일 다시 시도해 주세요.',
     network: '전송 중 문제가 생겼습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.',
+    bad_response: '접수 창구가 올바른 응답을 주지 않았습니다. (운영자 확인: Apps Script 웹 앱의 액세스 권한이 "모든 사용자"인지, 주소가 맞는지 확인)',
     server: '접수 처리 중 문제가 생겼습니다. 잠시 후 다시 시도해 주세요.'
   };
 
@@ -17,6 +18,21 @@
     if (!code) return MESSAGES.server;
     if (code.indexOf('required') === 0) return '필수 항목(*)을 모두 입력해 주세요.';
     return MESSAGES[code] || MESSAGES.server;
+  }
+
+  function escapeHtml(v) {
+    return String(v).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  /** 서버가 알려준 오류 단계·이유를 화면용 문구로 (문제 해결용) */
+  function errorDetail(res) {
+    if (!res || (!res.stageLabel && !res.detail)) return '';
+    var parts = [];
+    if (res.stageLabel) parts.push('멈춘 단계: ' + escapeHtml(res.stageLabel));
+    if (res.detail) parts.push('이유: ' + escapeHtml(res.detail));
+    return '<br><small class="form__detail">' + parts.join(' · ') + '</small>';
   }
 
   function isEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }
@@ -57,8 +73,13 @@
     data.type = type;
     // Content-Type을 지정하지 않아 text/plain 단순 요청으로 보냄 (Apps Script CORS 우회)
     return fetch(endpoint, { method: 'POST', body: JSON.stringify(data), redirect: 'follow' })
-      .then(function (r) { return r.json(); })
-      .catch(function () { return { ok: false, error: 'network' }; });
+      .then(function (r) {
+        return r.text().then(function (t) {
+          try { return JSON.parse(t); }
+          catch (e) { return { ok: false, error: 'bad_response', detail: 'HTTP ' + r.status + ' · ' + t.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) }; }
+        });
+      })
+      .catch(function (err) { return { ok: false, error: 'network', detail: String(err && err.message || err) }; });
   }
 
   /** 양식 하나에 전송 동작을 연결 */
@@ -97,7 +118,7 @@
           form.reset();
           if (opts.onSuccess) opts.onSuccess(res);
         } else {
-          setStatus(messageFor(res && res.error), 'error');
+          setStatus(messageFor(res && res.error) + errorDetail(res), 'error');
         }
       });
     });

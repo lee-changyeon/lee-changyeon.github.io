@@ -15,7 +15,12 @@ var CONFIG = {
   NOTIFY_OWNER: true,          // 운영자에게 숨은참조(BCC)로 사본 보내기
   MAX_PER_EMAIL_PER_HOUR: 3,   // 같은 이메일로 1시간에 보낼 수 있는 최대 건수
   MAX_PER_DAY: 80,             // 하루 전체 최대 발송 건수 (Gmail 일반 계정 한도 100건)
-  TIMEZONE: 'Asia/Seoul'
+  TIMEZONE: 'Asia/Seoul',
+  SHOW_ERROR_DETAIL: true      // 오류가 나면 어느 단계에서 무슨 이유로 멈췄는지 양식 화면에 표시 (문제 해결 후 false 권장)
+};
+
+var STAGE_LABELS = {
+  read: '요청 읽기', limit: '발송 한도 확인', pdf: 'PDF 만들기', mail: '메일 보내기'
 };
 
 var LIMITS = { short: 60, mid: 120, long: 2000 };
@@ -53,6 +58,7 @@ function doGet() {
 }
 
 function doPost(e) {
+  var stage = 'read';
   try {
     var data = JSON.parse((e && e.postData && e.postData.contents) || '{}');
 
@@ -66,6 +72,7 @@ function doPost(e) {
     var invalid = validate_(type, clean);
     if (invalid) return json_({ ok: false, error: invalid });
 
+    stage = 'limit';
     var limited = rateLimit_(clean.email);
     if (limited) return json_({ ok: false, error: limited });
 
@@ -73,7 +80,9 @@ function doPost(e) {
     clean.receiptNo = receiptNo_(type, now);
     clean.submittedAt = Utilities.formatDate(now, CONFIG.TIMEZONE, 'yyyy.MM.dd HH:mm');
 
+    stage = 'pdf';
     var pdf = buildPdf_(type, clean);
+    stage = 'mail';
     var mail = mailBody_(type, clean);
     var options = { name: CONFIG.SENDER_NAME, attachments: [pdf], htmlBody: mail.html };
     var owner = Session.getEffectiveUser().getEmail();
@@ -85,8 +94,10 @@ function doPost(e) {
 
     return json_({ ok: true, receiptNo: clean.receiptNo });
   } catch (err) {
-    console.error(err);
-    return json_({ ok: false, error: 'server' });
+    console.error('[' + stage + '] ' + (err && err.stack ? err.stack : err));
+    var res = { ok: false, error: 'server', stage: stage, stageLabel: STAGE_LABELS[stage] || stage };
+    if (CONFIG.SHOW_ERROR_DETAIL) res.detail = String(err && err.message ? err.message : err).slice(0, 300);
+    return json_(res);
   }
 }
 
@@ -298,6 +309,34 @@ function mailBody_(type, c) {
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ---------------- 문제 점검용 (메일을 보내지 않음) ----------------
+   Apps Script 편집기에서 diagnose 함수를 실행하면,
+   권한·발송 한도·캐시·PDF 만들기를 단계별로 점검하고 결과를 실행 로그에 보여줍니다. */
+function diagnose() {
+  var steps = [
+    ['계정 확인', function () { return Session.getEffectiveUser().getEmail() || '(이메일을 읽을 수 없음)'; }],
+    ['메일 권한·남은 발송 한도', function () { return '오늘 남은 발송 가능 건수: ' + MailApp.getRemainingDailyQuota(); }],
+    ['캐시(발송 제한 기록)', function () { CacheService.getScriptCache().put('diag', '1', 60); return '정상'; }],
+    ['섭외 문의 PDF 만들기', function () { return diagPdf_('inquiry'); }],
+    ['수강 신청 PDF 만들기', function () { return diagPdf_('apply'); }]
+  ];
+  steps.forEach(function (s) {
+    try { console.log('✅ ' + s[0] + ' — ' + s[1]()); }
+    catch (err) { console.log('❌ ' + s[0] + ' — ' + (err && err.message ? err.message : err)); }
+  });
+}
+
+function diagPdf_(type) {
+  var c = sanitize_(type, {
+    agree: true, name: '점검', org: '점검', email: 'check@example.com', phone: '010',
+    inquiryType: '점검', message: '점검', track: 'field', motivation: '점검'
+  });
+  c.receiptNo = receiptNo_(type, new Date());
+  c.submittedAt = Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy.MM.dd HH:mm');
+  var pdf = buildPdf_(type, c);
+  return pdf.getName() + ' (' + Math.round(pdf.getBytes().length / 1024) + 'KB)';
 }
 
 /* ---------------- 설치 후 시험용 ----------------
