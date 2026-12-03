@@ -538,7 +538,8 @@
   // 헤더 테두리, 현재 섹션 메뉴 표시, 맨 위로 버튼
   const header = document.getElementById("header");
   const toTop = document.getElementById("toTop");
-  const links = [...menu.querySelectorAll("a")];
+  // 같은 페이지 안의 섹션 링크(#...)만 현재 위치 표시에 사용 (강좌처럼 다른 페이지로 가는 링크 제외)
+  const links = [...menu.querySelectorAll('a[href^="#"]')];
   const sections = links.map(a => document.querySelector(a.getAttribute("href")));
   window.addEventListener("scroll", () => {
     const y = window.scrollY;
