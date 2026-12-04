@@ -65,47 +65,6 @@
     });
   }
 
-  /* ---------- 등장 애니메이션 & 숫자 카운트업 ---------- */
-  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function countUp(el) {
-    var to = parseInt(el.getAttribute('data-to'), 10);
-    if (reduceMotion || to <= 1) { el.textContent = to; return; }
-    var start = null, dur = 900;
-    function step(ts) {
-      if (!start) start = ts;
-      var p = Math.min((ts - start) / dur, 1);
-      el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3)));
-      if (p < 1) requestAnimationFrame(step);
-    }
-    el.textContent = '0';
-    requestAnimationFrame(step);
-  }
-  var reveals = document.querySelectorAll('.reveal');
-  if ('IntersectionObserver' in window && !reduceMotion) {
-    var revealObs = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (!entry.isIntersecting) return;
-        var el = entry.target;
-        // 같은 줄의 형제 요소는 순서대로 살짝 늦게 나타나게
-        var siblings = Array.prototype.filter.call(el.parentElement.children, function (c) { return c.classList.contains('reveal'); });
-        el.style.transitionDelay = Math.min(siblings.indexOf(el), 5) * 70 + 'ms';
-        el.classList.add('is-visible');
-        el.querySelectorAll('.count').forEach(countUp);
-        revealObs.unobserve(el);
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-    reveals.forEach(function (el) {
-      // 첫 화면(히어로)은 관찰자를 기다리지 않고 바로 표시
-      if (el.closest('.hero')) {
-        el.classList.add('is-visible');
-        return;
-      }
-      revealObs.observe(el);
-    });
-  } else {
-    reveals.forEach(function (el) { el.classList.add('is-visible'); });
-  }
-
   /* ---------- 모달 ---------- */
   function openModal(dlg) {
     if (typeof dlg.showModal === 'function') dlg.showModal();

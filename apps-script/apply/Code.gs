@@ -14,10 +14,10 @@
  */
 
 var CONFIG = {
-  FORM_TITLE: '퍼실리테이션 강좌 수강 신청 | 이창연',
+  FORM_TITLE: '퍼실리테이션 강좌 수강 신청',
   FORM_DESCRIPTION: '서로 다른 생각이 한 방향을 찾도록 — 연결LAB 퍼실리테이션 강좌 (4단계: 역할과 기본 원리 → 질문 설계 → 발산·수렴 도구 → 워크숍 실습)\n신청서를 보내 주시면 입력하신 이메일로 수강 신청 접수증(PDF)이 발송되고, 이후 수강 확정과 세부 일정을 안내해 드립니다.',
   CONFIRMATION: '수강 신청이 접수되었습니다. 입력하신 이메일로 수강 신청 접수증(PDF)을 보냈습니다. 메일이 보이지 않으면 스팸함도 확인해 주세요.',
-  SENDER_NAME: '이창연 | 연결LAB',
+  SENDER_NAME: '연결LAB',
   SITE_URL: 'https://lee-changyeon.github.io',
   NOTIFY_OWNER: true,          // 운영자(이 스크립트 소유자)에게 숨은참조로 사본 보내기
   MAX_PER_EMAIL_PER_HOUR: 3,   // 같은 이메일로 1시간 최대 발송 건수
@@ -303,17 +303,17 @@ function msg_(err) { return String(err && err.message ? err.message : err).slice
    ========================================================= */
 
 function sendMail_(c, pdf) {
-  var subject = '[이창연] 퍼실리테이션 강좌 수강 신청이 접수되었습니다 (' + c.receiptNo + ')';
+  var subject = '퍼실리테이션 강좌 수강 신청이 접수되었습니다 (' + c.receiptNo + ')';
   var lead = '수강 신청이 정상적으로 접수되었습니다. 입력하신 연락처로 수강 확정과 세부 일정을 안내해 드립니다.';
   var attach = pdf ? '접수 내용은 첨부한 PDF에서 확인하실 수 있습니다.' : '접수 내용은 아래와 같습니다.';
   var summary = PDF_ROWS.map(function (k) { return label_(k) + ': ' + (c[k] || '-'); }).join('\n');
   var text = c.name + '님, 안녕하세요.\n\n' + lead + '\n\n접수번호: ' + c.receiptNo + '\n' + attach +
-    (pdf ? '' : '\n\n' + summary) + '\n\n이창연 드림\n' + CONFIG.SITE_URL;
+    (pdf ? '' : '\n\n' + summary) + '\n\n' + CONFIG.SITE_URL;
   var html = '<div style="' + FONT_ + 'font-size:15px;line-height:1.8;color:#1d2433;max-width:560px;">' +
     '<p><b>' + esc_(c.name) + '</b>님, 안녕하세요.</p><p>' + lead + '</p>' +
     '<p style="padding:12px 16px;background:#faf7f2;border-left:4px solid #e8573f;">접수번호 <b>' + esc_(c.receiptNo) + '</b><br>' + attach + '</p>' +
     (pdf ? '' : '<p style="font-size:14px;color:#5d6677;">' + esc_(summary) + '</p>') +
-    '<p>이창연 드림<br><a href="' + CONFIG.SITE_URL + '" style="color:#c8432d;">' + CONFIG.SITE_URL + '</a></p>' +
+    '<p><a href="' + CONFIG.SITE_URL + '" style="color:#c8432d;">' + CONFIG.SITE_URL + '</a></p>' +
     '<p style="font-size:12px;color:#9aa1ad;">본인이 신청하지 않았다면 이 메일을 무시하셔도 됩니다.</p></div>';
   var options = { name: CONFIG.SENDER_NAME, htmlBody: html };
   if (pdf) options.attachments = [pdf];
@@ -403,7 +403,7 @@ function step_(no, title, desc) {
 function footer_(note) {
   return '<table width="100%" cellspacing="0" cellpadding="0" style="margin-top:26px;border-top:1px solid #e3ddd2;">' +
     '<tr><td style="padding-top:14px;font-size:9pt;color:#5d6677;line-height:1.7;">' +
-      '<b style="color:#1f2a44;">이창연</b> · 원탁토론 전문 퍼실리테이터 · 이창연의 연결LAB (사람 × AI × 실행)<br>' +
+      '<b style="color:#1f2a44;">연결LAB</b> · 원탁토론 전문 퍼실리테이터 (사람 × AI × 실행)<br>' +
       esc_(CONFIG.SITE_URL) + '<br><span style="color:#9aa1ad;">' + note + '</span>' +
     '</td></tr></table>';
 }
