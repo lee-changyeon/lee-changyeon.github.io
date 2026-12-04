@@ -392,12 +392,16 @@ function buildPdf_(c) {
 }
 
 /** 배지 한 장 (A5 가로). apps-script/samples/badge-sample.html 과 같은 디자인 */
+/** 엠블럼: 금빛 후광(빛살 + 금색 테) 위에 코랄 원과 흰 고리 */
 var BADGE_EMBLEM_ =
-  '<svg width="120" height="120" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' +
-    '<circle cx="60" cy="60" r="58" fill="#e8573f"/>' +
-    '<circle cx="60" cy="60" r="50" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity="0.55"/>' +
-    '<circle cx="47" cy="60" r="17" fill="none" stroke="#ffffff" stroke-width="7"/>' +
-    '<circle cx="73" cy="60" r="17" fill="none" stroke="#ffffff" stroke-width="7"/>' +
+  '<svg width="150" height="150" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">' +
+    '<polygon fill="#f2c94c" points="90,6 98.6,24.6 111.7,8.9 115.3,29 132,17.3 130.2,37.6 149.4,30.6 142.4,49.8 162.7,48 151,64.7 171.1,68.3 155.4,81.4 174,90 155.4,98.6 171.1,111.7 151,115.3 162.7,132 142.4,130.2 149.4,149.4 130.2,142.4 132,162.7 115.3,151 111.7,171.1 98.6,155.4 90,174 81.4,155.4 68.3,171.1 64.7,151 48,162.7 49.8,142.4 30.6,149.4 37.6,130.2 17.3,132 29,115.3 8.9,111.7 24.6,98.6 6,90 24.6,81.4 8.9,68.3 29,64.7 17.3,48 37.6,49.8 30.6,30.6 49.8,37.6 48,17.3 64.7,29 68.3,8.9 81.4,24.6"/>' +
+    '<circle cx="90" cy="90" r="68" fill="#f8e3a3"/>' +
+    '<circle cx="90" cy="90" r="64" fill="none" stroke="#c9962b" stroke-width="3"/>' +
+    '<circle cx="90" cy="90" r="58" fill="#e8573f"/>' +
+    '<circle cx="90" cy="90" r="50" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity="0.55"/>' +
+    '<circle cx="77" cy="90" r="17" fill="none" stroke="#ffffff" stroke-width="7"/>' +
+    '<circle cx="103" cy="90" r="17" fill="none" stroke="#ffffff" stroke-width="7"/>' +
   '</svg>';
 
 function badgeHtml_(c) {
