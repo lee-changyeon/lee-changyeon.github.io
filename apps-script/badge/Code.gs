@@ -387,7 +387,7 @@ function sendMail_(c, pdf) {
 var FONT_ = "font-family:'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;";
 
 function buildPdf_(c) {
-  var name = '연결LAB_참여배지_' + c.badgeNo + '.pdf';
+  var name = '연결LAB_방문인증배지_' + c.badgeNo + '.pdf';
   return Utilities.newBlob(badgeHtml_(c), MimeType.HTML, 'badge.html').getAs(MimeType.PDF).setName(name);
 }
 
@@ -420,8 +420,8 @@ function badgeHtml_(c) {
   '<table width="100%" cellspacing="0" cellpadding="0">' +
     '<tr><td style="padding:20px 30px 22px;text-align:center;">' +
       badgeEmblem_() +
-      '<div style="font-size:9pt;font-weight:bold;letter-spacing:4px;color:#c8432d;margin-top:12px;">CERTIFIED PARTICIPANT</div>' +
-      '<div style="font-size:18pt;font-weight:bold;color:#1f2a44;margin-top:2px;">강의 참여 인증</div>' +
+      '<div style="font-size:9pt;font-weight:bold;letter-spacing:4px;color:#c8432d;margin-top:12px;">CERTIFIED VISITOR</div>' +
+      '<div style="font-size:18pt;font-weight:bold;color:#1f2a44;margin-top:2px;">방문 인증 배지</div>' +
       '<div style="font-size:26pt;font-weight:bold;color:#1d2433;margin-top:12px;">' + esc_(c.name) + '</div>' +
       '<div style="font-size:11.5pt;color:#5d6677;margin-top:6px;line-height:1.6;">「' + esc_(c.lecture) + '」에 참여하였음을 인증합니다.</div>' +
       '<table cellspacing="0" cellpadding="0" align="center" style="margin:16px auto 0;"><tr>' +
