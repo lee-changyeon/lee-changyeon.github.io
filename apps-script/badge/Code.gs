@@ -9,17 +9,20 @@
  *    - '강의 목록' 시트(참여 코드 ↔ 강의명)와 '발급 이력' 시트 준비
  *    - 설문지 제출 트리거(onFormSubmit) 설치, 설문지 주소를 실행 로그에 출력
  * 2) 강의할 때마다 '강의 목록' 시트에 한 줄 추가 (참여 코드 · 강의명 · 강의일 · 장소 · 발급 가능 O/X)
- *    - 강의 현장에서 참여자에게 참여 코드를 알려 줌
- * 3) 참여자가 설문지에 이름·이메일·참여 코드를 내면
- *    - 코드가 '강의 목록'에 있고 발급 가능(O)이면: 배지 번호를 매기고 배지 PDF를 이메일로 발송
+ *    - 참여 코드는 참여자가 입력하지 않습니다 (강의를 구분하는 메모용 칸)
+ *    - 강의가 끝나면 그 강의만 발급 가능 O, 지난 강의는 X로 바꿔 둠
+ * 3) 참여자가 설문지에 이름·이메일을 내면
+ *    - 지금 발급 가능(O)인 강의(여러 개면 강의일이 가장 늦은 것)로 배지 번호를 매기고 배지 PDF를 이메일로 발송
+ *    - 발급 가능(O)인 강의가 없으면 발급하지 않음
+ *    - 예전 설문지에 '참여 코드' 질문이 남아 있으면 removeCodeQuestion()을 한 번 실행
  *    - 같은 이메일이 같은 강의 배지를 다시 신청하면 같은 배지 번호로 다시 보내 줌
  *    - 응답 시트 오른쪽 칸(배지 번호·발급 상태·처리 시각)과 '발급 이력' 시트에 기록
  */
 
 var CONFIG = {
   FORM_TITLE: '연결LAB 강의 참여 배지',
-  FORM_DESCRIPTION: '연결LAB 강의에 참여하신 분께 참여 인증 배지(PDF)를 발급합니다.\n강의 현장에서 안내받은 참여 코드를 입력해 주세요. 입력하신 이메일로 배지가 발송됩니다.',
-  CONFIRMATION: '배지 신청이 접수되었습니다. 참여 코드가 확인되면 입력하신 이메일로 배지(PDF)를 보내 드립니다. 메일이 보이지 않으면 스팸함도 확인해 주세요.',
+  FORM_DESCRIPTION: '연결LAB 강의에 참여하신 분께 참여 인증 배지(PDF)를 발급합니다.\n이름과 이메일을 입력하시면 입력하신 이메일로 배지가 발송됩니다.',
+  CONFIRMATION: '배지 신청이 접수되었습니다. 곧 입력하신 이메일로 배지(PDF)를 보내 드립니다. 메일이 보이지 않으면 스팸함도 확인해 주세요.',
   SENDER_NAME: '연결LAB',
   SITE_URL: 'https://lee-changyeon.github.io',
   ISSUER: '연결LAB',
@@ -33,14 +36,13 @@ var CONFIG = {
 var QUESTIONS = [
   { key: 'name', title: '이름', type: 'text', required: true, help: '배지에 들어갈 이름입니다.' },
   { key: 'email', title: '이메일', type: 'email', required: true, help: '배지(PDF)를 받을 주소' },
-  { key: 'code', title: '참여 코드', type: 'text', required: true, help: '강의 현장에서 안내받은 코드' },
   { key: 'agree', title: '개인정보 수집·이용 동의', type: 'agree', required: true,
     help: '배지 발급과 발급 확인을 위해 이름·이메일을 수집·이용합니다.' }
 ];
 
 var BADGE_PREFIX = 'LAB';
 var STATUS_HEADERS = ['배지 번호', '발급 상태', '처리 시각'];
-/** 강의마다 한 줄: 참여 코드로 강의를 찾습니다. */
+/** 강의마다 한 줄: 발급 가능(O)인 강의로 배지를 발급합니다. */
 var LECTURE_SHEET = '강의 목록';
 var LECTURE_HEADERS = ['참여 코드', '강의명', '강의일', '장소', '발급 가능'];
 /** 처리할 때마다 한 줄씩 쌓이는 기록 시트 */
@@ -161,19 +163,18 @@ function lectureSheet_(ss) {
   return sh;
 }
 
-/** 참여 코드로 강의 찾기 (대소문자·앞뒤 공백 무시). 없거나 발급 가능이 X면 null */
-function findLecture_(ss, code) {
-  var key = String(code || '').trim().toUpperCase();
-  if (!key) return null;
+/** 지금 발급 중인 강의: 발급 가능이 O인 줄 가운데 강의일이 가장 늦은 것 (같으면 아래쪽 줄). 없으면 null */
+function currentLecture_(ss) {
   var rows = lectureSheet_(ss).getDataRange().getValues().slice(1);
+  var best = null;
   for (var i = 0; i < rows.length; i++) {
     var r = rows[i];
-    if (String(r[0]).trim().toUpperCase() !== key) continue;
-    if (String(r[4]).trim().toUpperCase() === 'X') return { closed: true, title: String(r[1]).trim() };
+    var title = String(r[1]).trim();
+    if (!title || String(r[4]).trim().toUpperCase() !== 'O') continue;
     var d = r[2] instanceof Date ? Utilities.formatDate(r[2], CONFIG.TIMEZONE, 'yyyy.MM.dd') : String(r[2]).trim();
-    return { code: key, title: String(r[1]).trim(), date: d, place: String(r[3]).trim() };
+    if (!best || d >= best.date) best = { code: String(r[0]).trim(), title: title, date: d, place: String(r[3]).trim() };
   }
-  return null;
+  return best;
 }
 
 /* =========================================================
@@ -211,10 +212,9 @@ function processRow_(sheet, row, via) {
     if (!c.agree) { finish('', '발급 안 함: 개인정보 동의 없음', '발급 안 함'); return; }
     if (!c.name) { finish('', '발급 안 함: 이름 없음', '발급 안 함'); return; }
 
-    stage = '참여 코드';
-    var lec = findLecture_(ss, c.code);
-    if (!lec) { finish('', '발급 안 함: 참여 코드 불일치 (' + c.code + ')', '코드 불일치'); return; }
-    if (lec.closed) { finish('', '발급 안 함: 발급 마감된 강의 (' + lec.title + ')', '발급 마감'); return; }
+    stage = '강의 찾기';
+    var lec = currentLecture_(ss);
+    if (!lec) { finish('', '발급 안 함: 발급 가능(O)인 강의 없음', '발급 중인 강의 없음'); return; }
     c.lecture = lec.title; c.lectureDate = lec.date; c.place = lec.place;
 
     stage = '발송 한도';
@@ -379,7 +379,7 @@ function sendMail_(c, pdf) {
 }
 
 /* =========================================================
-   PDF — 강의 참여 인증 배지 (흰 카드 + 네이비 테두리 + 코랄 원형 엠블럼)
+   PDF — 강의 참여 인증 배지 (테두리 없는 흰 바탕 + 모션 로고 엠블럼)
    주의: Apps Script의 HTML→PDF 변환은 배경색(background·bgcolor)을 모두 지우고 흰 글자를 회색으로 바꿉니다.
         색 면은 SVG로 그리고, 나머지는 테두리 선과 글자색으로만 꾸밉니다.
    ========================================================= */
@@ -417,14 +417,14 @@ var BADGE_EMBLEM_SVG_ =
 function badgeHtml_(c) {
   return '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A5 landscape;margin:10mm;}</style></head>' +
   '<body style="margin:0;' + FONT_ + 'color:#1d2433;">' +
-  '<table width="100%" cellspacing="0" cellpadding="0" style="border:2px solid #1f2a44;border-top:10px solid #e8573f;">' +
+  '<table width="100%" cellspacing="0" cellpadding="0">' +
     '<tr><td style="padding:20px 30px 22px;text-align:center;">' +
       badgeEmblem_() +
       '<div style="font-size:9pt;font-weight:bold;letter-spacing:4px;color:#c8432d;margin-top:12px;">CERTIFIED PARTICIPANT</div>' +
       '<div style="font-size:18pt;font-weight:bold;color:#1f2a44;margin-top:2px;">강의 참여 인증</div>' +
       '<div style="font-size:26pt;font-weight:bold;color:#1d2433;margin-top:12px;">' + esc_(c.name) + '</div>' +
       '<div style="font-size:11.5pt;color:#5d6677;margin-top:6px;line-height:1.6;">「' + esc_(c.lecture) + '」에 참여하였음을 인증합니다.</div>' +
-      '<table cellspacing="0" cellpadding="0" align="center" style="margin:16px auto 0;border-top:1px solid #e3ddd2;"><tr>' +
+      '<table cellspacing="0" cellpadding="0" align="center" style="margin:16px auto 0;"><tr>' +
         cell_('강의일', c.lectureDate || '-') + cell_('발급일', c.issuedAt) + cell_('배지 번호', c.badgeNo) +
       '</tr></table>' +
       '<div style="font-size:8.5pt;color:#9aa1ad;margin-top:12px;">발급 ' + esc_(CONFIG.ISSUER) + ' · ' + esc_(CONFIG.SITE_URL) + '</div>' +
@@ -458,8 +458,9 @@ function diagnose() {
     ['설문지 연결', function () { var id = PropertiesService.getScriptProperties().getProperty('FORM_ID'); return id ? FormApp.openById(id).getTitle() : '아직 setup() 전'; }],
     ['강의 목록', function () {
       var rows = lectureSheet_(spreadsheet_(false)).getDataRange().getValues().slice(1);
-      var open = rows.filter(function (r) { return r[0] && String(r[4]).trim().toUpperCase() !== 'X'; }).length;
-      return '전체 ' + rows.length + '개 · 발급 가능 ' + open + '개';
+      var open = rows.filter(function (r) { return String(r[1]).trim() && String(r[4]).trim().toUpperCase() === 'O'; }).length;
+      var cur = currentLecture_(spreadsheet_(false));
+      return '전체 ' + rows.length + '개 · 발급 가능 ' + open + '개 · 지금 발급할 강의: ' + (cur ? cur.title + ' (' + cur.date + ')' : '없음');
     }],
     ['발급 이력 시트', function () { var sh = historySheet_(spreadsheet_(false)); return '기록 ' + Math.max(sh.getLastRow() - 1, 0) + '건'; }],
     ['제출 트리거', function () { return ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'onFormSubmit'; }).length + '개'; }],
@@ -474,6 +475,20 @@ function diagnose() {
     try { console.log('✅ ' + s[0] + ' — ' + s[1]()); }
     catch (err) { console.log('❌ ' + s[0] + ' — ' + msg_(err)); }
   });
+}
+
+/** 이미 만든 설문지에서 '참여 코드' 질문을 지우고 안내 문구를 새 문구로 바꿈 (한 번만 실행) */
+function removeCodeQuestion() {
+  var id = PropertiesService.getScriptProperties().getProperty('FORM_ID');
+  if (!id) { console.log('❌ 아직 setup()을 실행하지 않았습니다.'); return; }
+  var form = FormApp.openById(id);
+  var removed = 0;
+  form.getItems().forEach(function (item) {
+    if (item.getTitle().trim() === '참여 코드') { form.deleteItem(item); removed++; }
+  });
+  form.setDescription(CONFIG.FORM_DESCRIPTION).setConfirmationMessage(CONFIG.CONFIRMATION);
+  console.log(removed ? '✅ 참여 코드 질문을 지웠습니다.' : 'ℹ️ 참여 코드 질문이 이미 없습니다.');
+  console.log('✅ 설문지 안내 문구를 바꿨습니다.');
 }
 
 /** 응답 시트의 마지막 응답을 다시 처리 (시험·재발송용) */

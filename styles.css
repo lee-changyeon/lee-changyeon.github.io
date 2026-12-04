@@ -682,3 +682,20 @@ em { font-style: normal; color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   .motion-logo::before, .motion-logo::after { animation: none; }
 }
+
+/* ===== 참여 배지 받기 (메인 '더 보기' 아래) ===== */
+.badge-cta {
+  display: flex; align-items: center; gap: 18px; margin-top: 20px;
+  padding: 20px 24px; border: 1px solid var(--line); border-left: 4px solid #e0b43a;
+  border-radius: 16px; background: var(--surface, var(--bg));
+}
+.badge-cta__icon img { display: block; width: 56px; height: 56px; border-radius: 50%; mix-blend-mode: multiply; }
+:root[data-theme="dark"] .badge-cta__icon img { mix-blend-mode: normal; }
+.badge-cta__text { flex: 1; min-width: 0; }
+.badge-cta__text strong { display: block; font-size: 17px; margin-bottom: 2px; }
+.badge-cta__text span { color: var(--muted); font-size: 15px; }
+.badge-cta__btn { flex: none; }
+@media (max-width: 640px) {
+  .badge-cta { flex-wrap: wrap; }
+  .badge-cta__btn { width: 100%; justify-content: center; }
+}
