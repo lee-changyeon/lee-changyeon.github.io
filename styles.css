@@ -647,3 +647,38 @@ em { font-style: normal; color: var(--accent); }
 @media (max-width: 600px) { .roadmap { grid-template-columns: 1fr; } }
 .features--3 { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 860px) { .features--3 { grid-template-columns: 1fr; } }
+
+/* ===== 모션 로고 (상단 바 이름 앞) ===== */
+.gnb__title:has(.motion-logo) { display: inline-flex; align-items: center; gap: 12px; }
+.motion-logo { position: relative; isolation: isolate; display: inline-block; flex: none; width: 54px; aspect-ratio: 1; margin: -5px -3px -5px -6px; }
+@media (max-width: 600px) { .motion-logo { width: 46px; } .gnb__title:has(.motion-logo) { gap: 9px; } }
+/* 금빛 후광: 부드러운 빛 + 바깥으로 뻗는 빛줄기 */
+.motion-logo::before,
+.motion-logo::after { content: ""; position: absolute; z-index: 0; border-radius: 50%; pointer-events: none; }
+.motion-logo::before {
+  inset: -19%;
+  background: radial-gradient(circle, rgba(255, 236, 170, .95) 0%, rgba(255, 214, 102, .85) 34%, rgba(242, 191, 64, .45) 50%, rgba(242, 191, 64, .12) 62%, transparent 72%);
+  animation: halo-pulse 3.2s ease-in-out infinite;
+}
+.motion-logo::after {
+  inset: -24%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 210, 90, .55) 0deg 4deg, transparent 4deg 15deg);
+  -webkit-mask: radial-gradient(circle, transparent 30%, #000 36%, transparent 70%);
+          mask: radial-gradient(circle, transparent 30%, #000 36%, transparent 70%);
+  animation: halo-spin 40s linear infinite;
+}
+.motion-logo__src {
+  position: absolute; z-index: 2; left: -4.5%; top: -4.5%; width: 109%; height: 109%;
+  object-fit: cover;
+}
+.motion-logo__canvas {
+  display: none; position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%;
+  filter: drop-shadow(0 2px 4px rgba(20, 30, 60, .4));
+}
+.motion-logo.is-keyed .motion-logo__src { opacity: 0; pointer-events: none; }
+.motion-logo.is-keyed .motion-logo__canvas { display: block; }
+@keyframes halo-pulse { 0%, 100% { opacity: .75; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.04); } }
+@keyframes halo-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .motion-logo::before, .motion-logo::after { animation: none; }
+}

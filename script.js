@@ -106,3 +106,74 @@
   });
 
 })();
+
+// 모션 로고(상단 바 이름 앞): 영상의 회색 배경을 지워 투명하게 그린다.
+// 배경은 매끈한 회색 그라데이션이라, 줄마다 원 바깥 양 끝 색을 이어 배경판을 만들고
+// 그 배경판과 차이가 나는 픽셀(로고)만 남긴다.
+(function () {
+  var box = document.querySelector('.motion-logo');
+  if (!box) return;
+  var video = box.querySelector('video');
+  var canvas = box.querySelector('canvas');
+  var ctx = canvas && canvas.getContext && canvas.getContext('2d', { willReadFrequently: true });
+  if (!video || !ctx) return;
+
+  // 원본(1280x720)에서 로고가 움직이는 범위 전체를 담는 정사각형.
+  // 로고가 회전하며 점점 커지므로(지름 약 460 → 580px) 원 모양으로 자르지 않는다.
+  var SX = 310, SY = 45, SS = 660;
+  var N = canvas.width;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function draw() {
+    ctx.drawImage(video, SX, SY, SS, SS, 0, 0, N, N);
+    var img;
+    try { img = ctx.getImageData(0, 0, N, N); } catch (e) { box.classList.remove('is-keyed'); return false; }
+    var fadeTop = N * 0.945; // 그 아래는 바닥 그림자 자리
+    var d = img.data, m = Math.max(2, Math.round(N * 0.008)), w = Math.max(3, Math.round(N * 0.02));
+    for (var y = 0; y < N; y++) {
+      var row = y * N * 4, lr = 0, lg = 0, lb = 0, rr = 0, rg = 0, rb = 0, i, k;
+      for (i = m; i < m + w; i++) { k = row + i * 4; lr += d[k]; lg += d[k + 1]; lb += d[k + 2]; }
+      for (i = N - m - w; i < N - m; i++) { k = row + i * 4; rr += d[k]; rg += d[k + 1]; rb += d[k + 2]; }
+      lr /= w; lg /= w; lb /= w; rr /= w; rg /= w; rb /= w;
+      for (var x = 0; x < N; x++) {
+        k = row + x * 4;
+        var t = x / (N - 1);
+        var br = lr + (rr - lr) * t, bg = lg + (rg - lg) * t, bb = lb + (rb - lb) * t;
+        var diff = Math.max(Math.abs(d[k] - br), Math.abs(d[k + 1] - bg), Math.abs(d[k + 2] - bb));
+        var hi = Math.max(d[k], d[k + 1], d[k + 2]), lo = Math.min(d[k], d[k + 1], d[k + 2]);
+        // 바닥 그림자(채도 없고 배경보다 조금 어두운 회색)는 배경으로 본다
+        var shadow = hi - lo < 22 && hi < Math.max(br, bg, bb) && diff < 40;
+        var a = shadow ? 0 : (diff - 6) / 10; a = a < 0 ? 0 : a > 1 ? 1 : a;
+        if (y > fadeTop) a *= Math.max(0, 1 - (y - fadeTop) / (N * 0.02));
+        d[k + 3] = a * 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return true;
+  }
+
+  var visible = true;
+  function loop() {
+    if (!video.paused && visible) draw();
+    if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(loop);
+    else requestAnimationFrame(loop);
+  }
+
+  function start() {
+    box.classList.add('is-keyed');
+    if (!draw()) return;
+    if (reduce) { video.pause(); return; }
+    loop();
+  }
+
+  if (reduce) { video.removeAttribute('autoplay'); video.pause(); }
+  if (video.readyState >= 2) start(); else video.addEventListener('loadeddata', start, { once: true });
+
+  // 화면 밖에 있으면 멈춰 둔다
+  if ('IntersectionObserver' in window && !reduce) {
+    new IntersectionObserver(function (es) {
+      visible = es[0].isIntersecting;
+      if (visible) { var p = video.play(); if (p && p.catch) p.catch(function () {}); } else video.pause();
+    }).observe(box);
+  }
+})();
