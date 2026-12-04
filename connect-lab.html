@@ -119,8 +119,10 @@
   .avatar {
     width: 120px; height: 120px; border-radius: 50%; margin: 0 auto 18px;
     background: linear-gradient(135deg, var(--accent), #f5a35c);
-    display: grid; place-items: center; font-size: 2.6rem; font-weight: 800;
+    display: grid; place-items: center; font-size: 2.6rem; font-weight: 800; overflow: hidden;
   }
+  /* 프로필 사진: 메인 페이지(1.4배)의 80%인 1.12배로 확대해 얼굴을 원 가운데에 */
+  .avatar img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; transform: scale(1.12); transform-origin: 70% 40%; }
   .profile-card h3 { font-size: 1.5rem; }
   .profile-card .role { color: #f5b7a8; font-weight: 600; margin: 4px 0 14px; }
   .profile-card p { font-size: .92rem; opacity: .85; }
@@ -282,7 +284,7 @@
       </div>
       <div class="profile">
         <div class="profile-card reveal">
-          <div class="avatar">이</div>
+          <div class="avatar"><img src="assets/profile.webp" alt="이창연 프로필 사진" /></div>
           <h3>이창연</h3>
           <p class="role">원탁토론 전문 퍼실리테이터</p>
           <p>사람 중심의 소통과 실전형 AI 기획을 잇는 크리에이터</p>
