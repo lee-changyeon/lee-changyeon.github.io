@@ -379,7 +379,9 @@ function sendMail_(c, pdf) {
 }
 
 /* =========================================================
-   PDF — 강의 참여 인증 배지 (네이비 카드 + 코랄 원형 엠블럼)
+   PDF — 강의 참여 인증 배지 (흰 카드 + 네이비 테두리 + 코랄 원형 엠블럼)
+   주의: Apps Script의 HTML→PDF 변환은 배경색(background·bgcolor)을 모두 지우고 흰 글자를 회색으로 바꿉니다.
+        색 면은 SVG로 그리고, 나머지는 테두리 선과 글자색으로만 꾸밉니다.
    ========================================================= */
 
 var FONT_ = "font-family:'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;";
@@ -390,26 +392,29 @@ function buildPdf_(c) {
 }
 
 /** 배지 한 장 (A5 가로). apps-script/samples/badge-sample.html 과 같은 디자인 */
+var BADGE_EMBLEM_ =
+  '<svg width="120" height="120" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">' +
+    '<circle cx="60" cy="60" r="58" fill="#e8573f"/>' +
+    '<circle cx="60" cy="60" r="50" fill="none" stroke="#ffffff" stroke-width="2" stroke-opacity="0.55"/>' +
+    '<circle cx="47" cy="60" r="17" fill="none" stroke="#ffffff" stroke-width="7"/>' +
+    '<circle cx="73" cy="60" r="17" fill="none" stroke="#ffffff" stroke-width="7"/>' +
+  '</svg>';
+
 function badgeHtml_(c) {
-  var emblem =
-    '<table cellspacing="0" cellpadding="0" align="center" style="margin:0 auto;"><tr><td style="width:132px;height:132px;border-radius:66px;background:#e8573f;text-align:center;vertical-align:middle;">' +
-      '<svg width="78" height="44" viewBox="0 0 78 44" xmlns="http://www.w3.org/2000/svg"><circle cx="26" cy="22" r="16" fill="none" stroke="#ffffff" stroke-width="6"/><circle cx="52" cy="22" r="16" fill="none" stroke="#ffffff" stroke-width="6"/></svg>' +
-      '<div style="font-size:9pt;font-weight:bold;letter-spacing:2px;color:#ffffff;margin-top:6px;">연결LAB</div>' +
-    '</td></tr></table>';
   return '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A5 landscape;margin:10mm;}</style></head>' +
   '<body style="margin:0;' + FONT_ + 'color:#1d2433;">' +
-  '<table width="100%" cellspacing="0" cellpadding="0" style="background:#1f2a44;border-radius:18px;">' +
-    '<tr><td style="height:8px;background:#e8573f;border-radius:18px 18px 0 0;"></td></tr>' +
-    '<tr><td style="padding:22px 30px 24px;text-align:center;">' +
-      emblem +
-      '<div style="font-size:9pt;font-weight:bold;letter-spacing:4px;color:#ff9b88;margin-top:14px;">CERTIFIED PARTICIPANT</div>' +
-      '<div style="font-size:19pt;font-weight:bold;color:#ffffff;margin-top:4px;">강의 참여 인증</div>' +
-      '<div style="font-size:24pt;font-weight:bold;color:#ffffff;margin-top:14px;">' + esc_(c.name) + '</div>' +
-      '<div style="font-size:11.5pt;color:#c9cfdb;margin-top:8px;line-height:1.6;">「' + esc_(c.lecture) + '」에 참여하였음을 인증합니다.</div>' +
-      '<table cellspacing="0" cellpadding="0" align="center" style="margin:18px auto 0;border-top:1px solid #3a4560;"><tr>' +
+  '<table width="100%" cellspacing="0" cellpadding="0" style="border:2px solid #1f2a44;border-top:10px solid #e8573f;">' +
+    '<tr><td style="padding:20px 30px 22px;text-align:center;">' +
+      BADGE_EMBLEM_ +
+      '<div style="font-size:9pt;font-weight:bold;letter-spacing:2px;color:#e8573f;margin-top:6px;">연결LAB</div>' +
+      '<div style="font-size:9pt;font-weight:bold;letter-spacing:4px;color:#c8432d;margin-top:12px;">CERTIFIED PARTICIPANT</div>' +
+      '<div style="font-size:18pt;font-weight:bold;color:#1f2a44;margin-top:2px;">강의 참여 인증</div>' +
+      '<div style="font-size:26pt;font-weight:bold;color:#1d2433;margin-top:12px;">' + esc_(c.name) + '</div>' +
+      '<div style="font-size:11.5pt;color:#5d6677;margin-top:6px;line-height:1.6;">「' + esc_(c.lecture) + '」에 참여하였음을 인증합니다.</div>' +
+      '<table cellspacing="0" cellpadding="0" align="center" style="margin:16px auto 0;border-top:1px solid #e3ddd2;"><tr>' +
         cell_('강의일', c.lectureDate || '-') + cell_('발급일', c.issuedAt) + cell_('배지 번호', c.badgeNo) +
       '</tr></table>' +
-      '<div style="font-size:8.5pt;color:#8a93a6;margin-top:14px;">발급 ' + esc_(CONFIG.ISSUER) + ' · ' + esc_(CONFIG.SITE_URL) + '</div>' +
+      '<div style="font-size:8.5pt;color:#9aa1ad;margin-top:12px;">발급 ' + esc_(CONFIG.ISSUER) + ' · ' + esc_(CONFIG.SITE_URL) + '</div>' +
     '</td></tr>' +
   '</table>' +
   '</body></html>';
@@ -417,8 +422,8 @@ function badgeHtml_(c) {
 
 function cell_(label, value) {
   return '<td style="padding:10px 18px 0;text-align:center;">' +
-    '<div style="font-size:8pt;color:#8a93a6;">' + label + '</div>' +
-    '<div style="font-size:10.5pt;font-weight:bold;color:#ffffff;margin-top:2px;white-space:nowrap;">' + esc_(value) + '</div></td>';
+    '<div style="font-size:8pt;color:#9aa1ad;">' + label + '</div>' +
+    '<div style="font-size:10.5pt;font-weight:bold;color:#1f2a44;margin-top:2px;white-space:nowrap;">' + esc_(value) + '</div></td>';
 }
 
 function esc_(v) {
