@@ -76,14 +76,14 @@
 
 | | 내용 |
 |---|---|
-| 스크립트 | `apps-script/badge/Code.gs` |
+| 스크립트 | `apps-script/badge/Code.gs` + `apps-script/badge/Emblem.gs` (PDF 엠블럼 이미지) |
 | 스프레드시트 | `강의배지` (빈 프로젝트에서 `setup`을 실행하면 자동으로 만들어짐) |
 | 홈페이지 위치 | `/course/badge.html` (QR·링크로 안내) |
 | 배지 번호 형식 | `LAB-yyMMdd-####` |
 | 디자인 견본 | `apps-script/samples/badge-sample.html` |
 
 ### 설치 (한 번)
-1. https://script.google.com 에서 **새 프로젝트**를 만들고 `Code.gs`에 `badge/Code.gs` 내용을 전부 붙여 넣은 뒤 저장
+1. https://script.google.com 에서 **새 프로젝트**를 만들고 `Code.gs`에 `badge/Code.gs` 내용을 전부 붙여 넣은 뒤 저장. 파일 추가(＋ → 스크립트)로 `Emblem` 파일을 만들어 `badge/Emblem.gs` 내용을 붙여 넣고 저장 (없으면 PDF에 예비 SVG 엠블럼이 들어감)
 2. **`setup`** 실행 → 권한 승인 (설문지·스프레드시트·메일·트리거)
 3. 실행 로그의 `BADGE_FORM_URL: '…'` 줄을 홈페이지 `config.js`에 넣기 (또는 Claude에게 전달)
 4. **`diagnose`** 실행해 모두 ✅인지 확인

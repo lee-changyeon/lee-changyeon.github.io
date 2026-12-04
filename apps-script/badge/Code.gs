@@ -392,8 +392,18 @@ function buildPdf_(c) {
 }
 
 /** 배지 한 장 (A5 가로). apps-script/samples/badge-sample.html 과 같은 디자인 */
-/** 엠블럼: 금빛 후광(빛살 + 금색 테) 위에 코랄 원과 흰 고리 */
-var BADGE_EMBLEM_ =
+/** 엠블럼: 연결LAB 모션 로고(정면 한 장면)를 금빛 후광 위에 올린 이미지.
+ *  이미지 데이터는 Emblem.gs 의 BADGE_EMBLEM_IMG_ (같은 프로젝트에 Emblem.gs 파일이 있어야 함).
+ *  PDF는 움직이지 않으므로 영상 대신 정지 화면을 넣는다. */
+function badgeEmblem_() {
+  if (typeof BADGE_EMBLEM_IMG_ === 'string' && BADGE_EMBLEM_IMG_.indexOf('data:image/') === 0) {
+    return '<img src="' + BADGE_EMBLEM_IMG_ + '" width="160" height="160" alt="연결LAB">';
+  }
+  return BADGE_EMBLEM_SVG_;
+}
+
+/** 예비 엠블럼 (Emblem.gs 가 없을 때): 금빛 후광(빛살 + 금색 테) 위에 코랄 원과 흰 고리 */
+var BADGE_EMBLEM_SVG_ =
   '<svg width="150" height="150" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">' +
     '<polygon fill="#f2c94c" points="90,6 98.6,24.6 111.7,8.9 115.3,29 132,17.3 130.2,37.6 149.4,30.6 142.4,49.8 162.7,48 151,64.7 171.1,68.3 155.4,81.4 174,90 155.4,98.6 171.1,111.7 151,115.3 162.7,132 142.4,130.2 149.4,149.4 130.2,142.4 132,162.7 115.3,151 111.7,171.1 98.6,155.4 90,174 81.4,155.4 68.3,171.1 64.7,151 48,162.7 49.8,142.4 30.6,149.4 37.6,130.2 17.3,132 29,115.3 8.9,111.7 24.6,98.6 6,90 24.6,81.4 8.9,68.3 29,64.7 17.3,48 37.6,49.8 30.6,30.6 49.8,37.6 48,17.3 64.7,29 68.3,8.9 81.4,24.6"/>' +
     '<circle cx="90" cy="90" r="68" fill="#f8e3a3"/>' +
@@ -409,8 +419,7 @@ function badgeHtml_(c) {
   '<body style="margin:0;' + FONT_ + 'color:#1d2433;">' +
   '<table width="100%" cellspacing="0" cellpadding="0" style="border:2px solid #1f2a44;border-top:10px solid #e8573f;">' +
     '<tr><td style="padding:20px 30px 22px;text-align:center;">' +
-      BADGE_EMBLEM_ +
-      '<div style="font-size:9pt;font-weight:bold;letter-spacing:2px;color:#e8573f;margin-top:6px;">연결LAB</div>' +
+      badgeEmblem_() +
       '<div style="font-size:9pt;font-weight:bold;letter-spacing:4px;color:#c8432d;margin-top:12px;">CERTIFIED PARTICIPANT</div>' +
       '<div style="font-size:18pt;font-weight:bold;color:#1f2a44;margin-top:2px;">강의 참여 인증</div>' +
       '<div style="font-size:26pt;font-weight:bold;color:#1d2433;margin-top:12px;">' + esc_(c.name) + '</div>' +
@@ -456,7 +465,9 @@ function diagnose() {
     ['제출 트리거', function () { return ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'onFormSubmit'; }).length + '개'; }],
     ['PDF 만들기', function () {
       var c = { name: '점검', email: 'check@example.com', badgeNo: badgeNo_(new Date()), lecture: '점검용 강의', lectureDate: '2026.12.04', issuedAt: '2026.12.04' };
-      var pdf = buildPdf_(c); return pdf.getName() + ' (' + Math.round(pdf.getBytes().length / 1024) + 'KB)';
+      var pdf = buildPdf_(c);
+      var emblem = badgeEmblem_().indexOf('<img') === 0 ? '모션 로고 이미지' : '예비 SVG (Emblem.gs 없음)';
+      return pdf.getName() + ' (' + Math.round(pdf.getBytes().length / 1024) + 'KB) · 엠블럼: ' + emblem;
     }]
   ];
   steps.forEach(function (s) {
