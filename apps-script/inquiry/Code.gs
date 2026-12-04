@@ -325,16 +325,16 @@ function buildPdf_(c) {
 function receiptHtml_(c) {
   return '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:16mm 16mm 18mm;}</style></head>' +
   '<body style="margin:0;' + FONT_ + 'color:#1d2433;">' +
-  '<table width="100%" cellspacing="0" cellpadding="0" style="background:#1f2a44;">' +
-    '<tr><td style="padding:26px 28px;">' +
-      '<div style="font-size:9pt;font-weight:bold;letter-spacing:3px;color:#ff8a75;">INQUIRY RECEIPT</div>' +
-      '<div style="font-size:21pt;font-weight:bold;color:#ffffff;margin-top:6px;">섭외 문의 접수 확인서</div>' +
+  // 주의: Apps Script의 HTML→PDF 변환은 배경색을 지우고 흰 글자를 회색으로 바꿈 → 테두리 선과 글자색으로만 꾸밈
+  '<table width="100%" cellspacing="0" cellpadding="0" style="border-top:10px solid #1f2a44;border-bottom:4px solid #e8573f;">' +
+    '<tr><td style="padding:22px 4px 18px;">' +
+      '<div style="font-size:9pt;font-weight:bold;letter-spacing:3px;color:#c8432d;">INQUIRY RECEIPT</div>' +
+      '<div style="font-size:21pt;font-weight:bold;color:#1f2a44;margin-top:6px;">섭외 문의 접수 확인서</div>' +
     '</td>' +
-    '<td style="padding:26px 28px;text-align:right;vertical-align:bottom;color:#c9cfdb;font-size:9.5pt;line-height:1.7;">' +
-      '접수번호 <b style="color:#ffffff;">' + esc_(c.receiptNo) + '</b><br>접수일시 ' + esc_(c.submittedAt) +
+    '<td style="padding:22px 4px 18px;text-align:right;vertical-align:bottom;color:#5d6677;font-size:9.5pt;line-height:1.7;">' +
+      '접수번호 <b style="color:#1f2a44;">' + esc_(c.receiptNo) + '</b><br>접수일시 ' + esc_(c.submittedAt) +
     '</td></tr>' +
   '</table>' +
-  '<table width="100%" cellspacing="0" cellpadding="0"><tr><td style="height:5px;background:#e8573f;"></td></tr></table>' +
   '<p style="font-size:12.5pt;line-height:1.8;margin:28px 0 6px;"><b>' + esc_(c.name) + '</b>님, 안녕하세요.<br>' +
   '보내 주신 섭외 문의가 아래 내용으로 정상 접수되었습니다.</p>' +
   '<p style="font-size:10.5pt;color:#5d6677;margin:0 0 22px;">내용을 확인한 뒤 입력하신 연락처로 회신드리겠습니다.</p>' +
@@ -366,7 +366,7 @@ function rows_(c, labelColor, lineColor) {
 }
 
 function step_(no, title, desc) {
-  return '<td style="vertical-align:top;background:#f2ede4;padding:14px 14px;width:33%;">' +
+  return '<td style="vertical-align:top;border:1px solid #e3ddd2;border-top:3px solid #1f2a44;padding:12px 14px;width:33%;">' +
     '<div style="font-size:8.5pt;font-weight:bold;color:#1f2a44;letter-spacing:1px;">' + no + '</div>' +
     '<div style="font-size:11pt;font-weight:bold;margin:4px 0 4px;">' + title + '</div>' +
     '<div style="font-size:9pt;color:#5d6677;line-height:1.5;">' + desc + '</div></td>';

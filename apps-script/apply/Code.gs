@@ -345,14 +345,15 @@ function trackShort_(label) {
 function receiptHtml_(c) {
   return '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4;margin:16mm 16mm 18mm;}</style></head>' +
   '<body style="margin:0;' + FONT_ + 'color:#1d2433;">' +
-  '<table width="100%" cellspacing="0" cellpadding="0" style="background:#faf7f2;border-top:8px solid #e8573f;">' +
-    '<tr><td style="padding:26px 28px 8px;">' +
+  // 주의: Apps Script의 HTML→PDF 변환은 배경색을 지우고 흰 글자를 회색으로 바꿈 → 테두리 선과 글자색으로만 꾸밈
+  '<table width="100%" cellspacing="0" cellpadding="0" style="border-top:8px solid #e8573f;border-bottom:1px solid #efe8dc;">' +
+    '<tr><td style="padding:22px 4px 8px;">' +
       '<div style="font-size:9pt;font-weight:bold;letter-spacing:3px;color:#e8573f;">COURSE APPLICATION</div>' +
       '<div style="font-size:21pt;font-weight:bold;color:#1f2a44;margin-top:6px;">퍼실리테이션 강좌 수강 신청 접수증</div>' +
       '<div style="font-size:10.5pt;color:#5d6677;margin-top:6px;">서로 다른 생각이 한 방향을 찾도록 — 연결LAB 퍼실리테이션 강좌</div>' +
     '</td></tr>' +
-    '<tr><td style="padding:16px 28px 26px;">' +
-      '<table width="100%" cellspacing="0" cellpadding="0" style="background:#ffffff;border:2px dashed #e8573f;"><tr>' +
+    '<tr><td style="padding:14px 4px 22px;">' +
+      '<table width="100%" cellspacing="0" cellpadding="0" style="border:2px dashed #e8573f;"><tr>' +
         ticket_('접수번호', c.receiptNo) + ticket_('신청 과정', trackShort_(c.track)) + ticket_('신청일시', c.submittedAt) +
       '</tr></table>' +
     '</td></tr>' +
@@ -360,7 +361,7 @@ function receiptHtml_(c) {
   '<p style="font-size:12.5pt;line-height:1.8;margin:22px 0 16px;"><b>' + esc_(c.name) + '</b>님, 수강 신청해 주셔서 감사합니다.<br>' +
   '접수 후 입력하신 연락처로 <b style="color:#e8573f;">수강 확정과 세부 일정</b>을 안내해 드립니다.</p>' +
   '<div style="font-size:10pt;font-weight:bold;color:#e8573f;letter-spacing:2px;margin-bottom:6px;">신청 내용</div>' +
-  '<table width="100%" cellspacing="0" cellpadding="0" style="border-top:2px solid #e8573f;background:#ffffff;">' + rows_(c, '#c8432d', '#efe8dc') + '</table>' +
+  '<table width="100%" cellspacing="0" cellpadding="0" style="border-top:2px solid #e8573f;">' + rows_(c, '#c8432d', '#efe8dc') + '</table>' +
   '<div style="font-size:10pt;font-weight:bold;color:#e8573f;letter-spacing:2px;margin:22px 0 8px;">이렇게 배웁니다 · 4단계</div>' +
   '<table width="100%" cellspacing="6" cellpadding="0"><tr>' +
     step_('STEP 1', '역할과 기본 원리', '참여를 이끄는 진행자의 원리') +
@@ -394,7 +395,7 @@ function rows_(c, labelColor, lineColor) {
 }
 
 function step_(no, title, desc) {
-  return '<td style="vertical-align:top;background:#f2ede4;padding:14px 14px;width:25%;">' +
+  return '<td style="vertical-align:top;border:1px solid #efe8dc;border-top:3px solid #e8573f;padding:12px 14px;width:25%;">' +
     '<div style="font-size:8.5pt;font-weight:bold;color:#e8573f;letter-spacing:1px;">' + no + '</div>' +
     '<div style="font-size:11pt;font-weight:bold;margin:4px 0 4px;">' + title + '</div>' +
     '<div style="font-size:9pt;color:#5d6677;line-height:1.5;">' + desc + '</div></td>';
