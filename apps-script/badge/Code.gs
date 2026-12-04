@@ -20,8 +20,8 @@
  */
 
 var CONFIG = {
-  FORM_TITLE: '연결LAB 강의 참여 배지',
-  FORM_DESCRIPTION: '연결LAB 강의에 참여하신 분께 참여 인증 배지(PDF)를 발급합니다.\n이름과 이메일을 입력하시면 입력하신 이메일로 배지가 발송됩니다.',
+  FORM_TITLE: '연결LAB 방문 인증 배지',
+  FORM_DESCRIPTION: '연결LAB 강의에 참여하신 분께 방문 인증 배지(PDF)를 발급합니다.\n이름과 이메일을 입력하시면 입력하신 이메일로 배지가 발송됩니다.',
   CONFIRMATION: '배지 신청이 접수되었습니다. 곧 입력하신 이메일로 배지(PDF)를 보내 드립니다. 메일이 보이지 않으면 스팸함도 확인해 주세요.',
   SENDER_NAME: '연결LAB',
   SITE_URL: 'https://lee-changyeon.github.io',
@@ -356,8 +356,8 @@ function msg_(err) { return String(err && err.message ? err.message : err).slice
    ========================================================= */
 
 function sendMail_(c, pdf) {
-  var subject = '연결LAB 강의 참여 배지가 발급되었습니다 (' + c.badgeNo + ')';
-  var lead = '「' + c.lecture + '」에 참여해 주셔서 감사합니다. 강의 참여 인증 배지를 보내 드립니다.';
+  var subject = '연결LAB 방문 인증 배지가 발급되었습니다 (' + c.badgeNo + ')';
+  var lead = '「' + c.lecture + '」에 참여해 주셔서 감사합니다. 방문 인증 배지를 보내 드립니다.';
   var attach = pdf ? '배지는 첨부한 PDF에서 확인하고 저장하실 수 있습니다.' : '배지 정보는 아래와 같습니다.';
   var summary = '배지 번호: ' + c.badgeNo + '\n강의: ' + c.lecture + (c.lectureDate ? '\n강의일: ' + c.lectureDate : '') + '\n발급일: ' + c.issuedAt;
   var text = c.name + '님, 안녕하세요.\n\n' + lead + '\n\n' + summary + '\n' + attach + '\n\n' + CONFIG.SITE_URL;
@@ -379,7 +379,7 @@ function sendMail_(c, pdf) {
 }
 
 /* =========================================================
-   PDF — 강의 참여 인증 배지 (테두리 없는 흰 바탕 + 모션 로고 엠블럼)
+   PDF — 방문 인증 배지 (테두리 없는 흰 바탕 + 모션 로고 엠블럼)
    주의: Apps Script의 HTML→PDF 변환은 배경색(background·bgcolor)을 모두 지우고 흰 글자를 회색으로 바꿉니다.
         색 면은 SVG로 그리고, 나머지는 테두리 선과 글자색으로만 꾸밉니다.
    ========================================================= */
@@ -477,7 +477,7 @@ function diagnose() {
   });
 }
 
-/** 이미 만든 설문지에서 '참여 코드' 질문을 지우고 안내 문구를 새 문구로 바꿈 (한 번만 실행) */
+/** 이미 만든 설문지에서 '참여 코드' 질문을 지우고 제목·안내 문구를 CONFIG 문구로 바꿈 (문구를 고친 뒤에도 실행) */
 function removeCodeQuestion() {
   var id = PropertiesService.getScriptProperties().getProperty('FORM_ID');
   if (!id) { console.log('❌ 아직 setup()을 실행하지 않았습니다.'); return; }
@@ -486,9 +486,9 @@ function removeCodeQuestion() {
   form.getItems().forEach(function (item) {
     if (item.getTitle().trim() === '참여 코드') { form.deleteItem(item); removed++; }
   });
-  form.setDescription(CONFIG.FORM_DESCRIPTION).setConfirmationMessage(CONFIG.CONFIRMATION);
+  form.setTitle(CONFIG.FORM_TITLE).setDescription(CONFIG.FORM_DESCRIPTION).setConfirmationMessage(CONFIG.CONFIRMATION);
   console.log(removed ? '✅ 참여 코드 질문을 지웠습니다.' : 'ℹ️ 참여 코드 질문이 이미 없습니다.');
-  console.log('✅ 설문지 안내 문구를 바꿨습니다.');
+  console.log('✅ 설문지 제목·안내 문구를 바꿨습니다: ' + CONFIG.FORM_TITLE);
 }
 
 /** 응답 시트의 마지막 응답을 다시 처리 (시험·재발송용) */
