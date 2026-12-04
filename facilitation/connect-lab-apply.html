@@ -11,6 +11,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="connect-lab.css">
+<style>
+  /* 구글 설문지 임베드 높이 (설문지는 자체 스크롤이 없어 넉넉하게) */
+  .form-frame { border-radius: 12px; overflow: hidden; background: #fff; }
+  .form-frame iframe { height: 1900px; }
+  .form-frame .gform__pending { padding: 56px 20px; text-align: center; font-weight: 600; }
+  @media (max-width: 600px) { .form-frame iframe { height: 2200px; } }
+</style>
 </head>
 <body>
 
@@ -47,7 +54,7 @@
       </ol>
       <p class="eyebrow">Apply</p>
       <h1>퍼실리테이션 강좌 수강 신청</h1>
-      <p class="lead">신청서를 보내 주시면 입력하신 연락처로 수강 확정과 세부 일정을 안내해 드립니다.</p>
+      <p class="lead">신청서를 보내 주시면 입력하신 이메일로 수강 신청 접수증(PDF)이 발송되고, 이후 수강 확정과 세부 일정을 안내해 드립니다.</p>
     </div>
   </section>
 
@@ -61,14 +68,14 @@
             <li><span class="n">2</span><p>퍼실리테이션 경험과 수강 동기, 강좌에 기대하는 점을 적어 제출합니다.</p></li>
             <li><span class="n">3</span><p>접수 후 입력하신 연락처로 수강 확정과 세부 일정을 안내받습니다.</p></li>
           </ol>
-          <a class="btn ghost" href="https://tally.so/r/DqdA6R" target="_blank" rel="noopener">새 창에서 신청서 열기 ↗</a>
+          <a class="btn ghost" id="applyNewWindow" href="../course/apply.html" target="_blank" rel="noopener">새 창에서 신청서 열기 ↗</a>
           <p class="privacy">입력하신 개인정보는 강좌 운영과 안내 목적으로만 사용됩니다.</p>
           <a class="back-link" href="connect-lab-landing.html">← 강좌 소개로 돌아가기</a>
         </div>
       </aside>
-      <div class="form-card">
-        <iframe id="tally-form" data-tally-src="https://tally.so/embed/DqdA6R?alignLeft=1&amp;hideTitle=1&amp;transparentBackground=1&amp;dynamicHeight=1" loading="lazy" width="100%" height="900" title="퍼실리테이션 강좌 수강 신청서"></iframe>
-        <p class="form-fallback">신청서가 보이지 않으면 <a href="https://tally.so/r/DqdA6R" target="_blank" rel="noopener">tally.so/r/DqdA6R</a>에서 작성해 주세요.</p>
+      <div class="form-card" data-gform="apply">
+        <div class="form-frame" data-gform-frame></div>
+        <p class="form-fallback">신청서가 보이지 않으면 <a data-gform-link href="../course/apply.html" target="_blank" rel="noopener">새 창에서 열어</a> 작성해 주세요.</p>
       </div>
     </div>
   </section>
@@ -81,18 +88,15 @@
   </div>
 </footer>
 
+<!-- 수강 신청서: 메인과 같은 구글 설문지 (주소는 ../config.js 한 곳에서 관리) -->
+<script src="../config.js"></script>
+<script src="../gform-embed.js"></script>
 <script>
-  // Tally 신청서 임베드 (Tally 공식 로딩 방식, 스크립트가 막히면 일반 iframe으로 대체)
+  // 사이드 '새 창에서 신청서 열기' 버튼도 같은 설문지로
   (function () {
-    var d = document, w = "https://tally.so/widgets/embed.js";
-    var v = function () {
-      if (typeof Tally !== "undefined") Tally.loadEmbeds();
-      else d.querySelectorAll("iframe[data-tally-src]:not([src])").forEach(function (e) { e.src = e.dataset.tallySrc; });
-    };
-    if (typeof Tally !== "undefined") v();
-    else if (d.querySelector('script[src="' + w + '"]') == null) {
-      var s = d.createElement("script"); s.src = w; s.onload = v; s.onerror = v; d.body.appendChild(s);
-    }
+    var url = (window.SITE_CONFIG || {}).APPLY_FORM_URL;
+    var btn = document.getElementById('applyNewWindow');
+    if (btn && /^https:\/\/docs\.google\.com\/forms\//.test(url || '')) btn.href = url;
   })();
 
   // 다크 모드 (저장된 설정 → 시스템 설정 순)
