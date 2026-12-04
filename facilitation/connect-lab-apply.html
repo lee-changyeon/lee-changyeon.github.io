@@ -1,136 +1,14 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>수강 신청 | 이창연의 연결LAB</title>
-<meta name="description" content="이창연의 연결LAB 퍼실리테이션 강좌 수강 신청서. 제출하시면 입력하신 연락처로 수강 확정과 세부 일정을 안내해 드립니다.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e8573f'/%3E%3Ccircle cx='11' cy='16' r='5' fill='none' stroke='white' stroke-width='3'/%3E%3Ccircle cx='21' cy='16' r='5' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="connect-lab.css">
-<style>
-  /* 구글 설문지 임베드 높이 (설문지는 자체 스크롤이 없어 넉넉하게) */
-  .form-frame { border-radius: 12px; overflow: hidden; background: #fff; }
-  .form-frame iframe { height: 1900px; }
-  .form-frame .gform__pending { padding: 56px 20px; text-align: center; font-weight: 600; }
-  @media (max-width: 600px) { .form-frame iframe { height: 2200px; } }
-</style>
+  <meta charset="utf-8" />
+  <title>수강 신청</title>
+  <meta name="robots" content="noindex" />
+  <link rel="canonical" href="../course/apply.html" />
+  <meta http-equiv="refresh" content="0; url=../course/apply.html" />
+  <script>location.replace('../course/apply.html' + location.hash);</script>
 </head>
 <body>
-
-<header class="top">
-  <div class="wrap">
-    <a class="logo" href="connect-lab-landing.html" aria-label="이창연의 연결LAB 강좌 소개로">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><rect class="logo-mark" width="32" height="32" rx="8"/><circle cx="11" cy="16" r="5" fill="none" stroke="#fff" stroke-width="3"/><circle cx="21" cy="16" r="5" fill="none" stroke="#fff" stroke-width="3"/></svg>
-      이창연의 연결LAB
-    </a>
-    <nav class="menu" id="menu" aria-label="주요 메뉴">
-      <ul>
-        <li><a href="https://lee-changyeon.github.io/">연결LAB 홈</a></li>
-        <li><a href="connect-lab-landing.html#about">강사 소개</a></li>
-        <li><a href="connect-lab-landing.html#curriculum">커리큘럼</a></li>
-        <li><a href="connect-lab-landing.html#principles">진행 원칙</a></li>
-        <li><a href="connect-lab-landing.html#audience">추천 대상</a></li>
-        <li><a href="connect-lab-landing.html#lab">연결LAB</a></li>
-        <li><a href="connect-lab-apply.html" aria-current="page">수강 신청</a></li>
-      </ul>
-    </nav>
-    <div class="top-actions">
-      <button class="icon-btn" id="themeBtn" type="button" aria-label="테마 전환">🌙</button>
-      <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-label="메뉴 열기" aria-controls="menu" aria-expanded="false">☰</button>
-    </div>
-  </div>
-</header>
-
-<main>
-  <section class="sub-hero">
-    <div class="wrap">
-      <ol class="crumbs">
-        <li><a href="connect-lab-landing.html">퍼실리테이션 강좌</a></li>
-        <li aria-current="page">수강 신청</li>
-      </ol>
-      <p class="eyebrow">Apply</p>
-      <h1>퍼실리테이션 강좌 수강 신청</h1>
-      <p class="lead">신청서를 보내 주시면 입력하신 이메일로 수강 신청 접수증(PDF)이 발송되고, 이후 수강 확정과 세부 일정을 안내해 드립니다.</p>
-    </div>
-  </section>
-
-  <section class="apply-page">
-    <div class="wrap apply-grid">
-      <aside>
-        <div class="side-card">
-          <h2>신청 순서</h2>
-          <ol class="apply-steps">
-            <li><span class="n">1</span><p>이름과 연락처, 소속과 직무를 적습니다.</p></li>
-            <li><span class="n">2</span><p>퍼실리테이션 경험과 수강 동기, 강좌에 기대하는 점을 적어 제출합니다.</p></li>
-            <li><span class="n">3</span><p>접수 후 입력하신 연락처로 수강 확정과 세부 일정을 안내받습니다.</p></li>
-          </ol>
-          <a class="btn ghost" id="applyNewWindow" href="../course/apply.html" target="_blank" rel="noopener">새 창에서 신청서 열기 ↗</a>
-          <p class="privacy">입력하신 개인정보는 강좌 운영과 안내 목적으로만 사용됩니다.</p>
-          <a class="back-link" href="connect-lab-landing.html">← 강좌 소개로 돌아가기</a>
-        </div>
-      </aside>
-      <div class="form-card" data-gform="apply">
-        <div class="form-frame" data-gform-frame></div>
-        <p class="form-fallback">신청서가 보이지 않으면 <a data-gform-link href="../course/apply.html" target="_blank" rel="noopener">새 창에서 열어</a> 작성해 주세요.</p>
-      </div>
-    </div>
-  </section>
-</main>
-
-<footer>
-  <div class="wrap">
-    <span>© 2026 이창연 · 연결LAB</span>
-    <a href="https://lee-changyeon.github.io/">← 연결LAB 메인 홈페이지</a>
-  </div>
-</footer>
-
-<!-- 수강 신청서: 메인과 같은 구글 설문지 (주소는 ../config.js 한 곳에서 관리) -->
-<script src="../config.js"></script>
-<script src="../gform-embed.js"></script>
-<script>
-  // 사이드 '새 창에서 신청서 열기' 버튼도 같은 설문지로
-  (function () {
-    var url = (window.SITE_CONFIG || {}).APPLY_FORM_URL;
-    var btn = document.getElementById('applyNewWindow');
-    if (btn && /^https:\/\/docs\.google\.com\/forms\//.test(url || '')) btn.href = url;
-  })();
-
-  // 다크 모드 (저장된 설정 → 시스템 설정 순)
-  (function () {
-    var root = document.documentElement;
-    var btn = document.getElementById("themeBtn");
-    function apply(t) {
-      if (t) root.dataset.theme = t; else delete root.dataset.theme;
-      var dark = t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-      btn.textContent = dark ? "☀️" : "🌙";
-    }
-    var saved = null;
-    try { saved = localStorage.getItem("theme"); } catch (e) {}
-    apply(saved);
-    btn.addEventListener("click", function () {
-      var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-      var next = dark ? "light" : "dark";
-      try { localStorage.setItem("theme", next); } catch (e) {}
-      apply(next);
-    });
-  })();
-
-  // 모바일 메뉴
-  (function () {
-    var menu = document.getElementById("menu");
-    var btn = document.getElementById("menuBtn");
-    btn.addEventListener("click", function () {
-      var open = menu.classList.toggle("open");
-      btn.setAttribute("aria-expanded", open ? "true" : "false");
-    });
-    menu.querySelectorAll("a").forEach(function (a) {
-      a.addEventListener("click", function () { menu.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); });
-    });
-  })();
-</script>
+  <p>페이지가 옮겨졌습니다. <a href="../course/apply.html">수강 신청</a>(으)로 이동합니다.</p>
 </body>
 </html>

@@ -524,3 +524,126 @@ em { font-style: normal; color: var(--accent); }
   .gform[data-gform="apply"] .gform__frame iframe { height: 2200px; }
   .gform[data-gform="badge"] .gform__frame iframe { height: 1350px; }
 }
+
+/* =========================================================
+   페이지별 테마 (web_ia_and_theme_redesign_prompt.md)
+   <html data-site="portfolio | academy | lab"> 로 구분. 표시가 없으면 위 기본 토큰 그대로.
+   ========================================================= */
+:root[data-site="portfolio"] {
+  --bg: #ffffff; --bg-alt: #f8f9fa; --surface: #ffffff;
+  --text: #1e293b; --muted: #64748b; --line: #e2e8f0;
+  --accent: #2563eb; --accent-ink: #1e3a8a; --accent-soft: #eef2f6;
+  --navy: #1e3a8a; --navy-text: #f1f5f9; --navy-muted: #c7d2fe;
+  --on-navy-accent: #93c5fd; --accent-shadow: rgba(37, 99, 235, .25);
+  --loc-bg: #eef2f6; --loc-ink: #1e3a8a; --loc-line: #bfdbfe;
+  --shadow: 0 10px 30px rgba(30, 41, 59, 0.07); --shadow-lg: 0 18px 50px rgba(30, 41, 59, 0.12);
+}
+:root[data-site="portfolio"][data-theme="dark"] {
+  --bg: #0f172a; --bg-alt: #111c33; --surface: #1e293b;
+  --text: #e2e8f0; --muted: #94a3b8; --line: #334155;
+  --accent: #60a5fa; --accent-ink: #93c5fd; --accent-soft: #1e2a4a;
+  --navy: #0b1226; --on-navy-accent: #93c5fd; --accent-shadow: rgba(96, 165, 250, .2);
+  --loc-bg: #1e2a4a; --loc-ink: #bfdbfe; --loc-line: #334e86;
+}
+:root[data-site="academy"] {
+  --bg: #fff9f7; --bg-alt: #ffffff; --surface: #ffffff;
+  --text: #27272a; --muted: #6b6b73; --line: #f1e2dc;
+  --accent: #e05638; --accent-ink: #c2452a; --accent-soft: #ffe8e0;
+  --on-navy-accent: #ff8a75; --accent-shadow: rgba(224, 86, 56, .28);
+  --loc-bg: #ffe8e0; --loc-ink: #e05638; --loc-line: #ffd2c4;
+}
+:root[data-site="academy"][data-theme="dark"] {
+  --bg: #1a1513; --bg-alt: #211b18; --surface: #2a221f;
+  --text: #f4ecea; --muted: #b8aaa4; --line: #3b302c;
+  --accent: #ff7a5c; --accent-ink: #ff9a82; --accent-soft: #3b231f;
+  --loc-bg: #3b231f; --loc-ink: #ff9a82; --loc-line: #5a3328;
+}
+:root[data-site="lab"] {
+  --bg: #f9f7f2; --bg-alt: #f2eee6; --surface: #ffffff;
+  --text: #332d29; --muted: #6f645c; --line: #e6dfd4;
+  --accent: #d95d39; --accent-ink: #b84a2a; --accent-soft: #f6e4da;
+  --sage: #4a6b5d; --sage-soft: #e3ebe6;
+  --on-navy-accent: #f4a383; --accent-shadow: rgba(217, 93, 57, .25);
+  --loc-bg: #eae6df; --loc-ink: #5a4a42; --loc-line: #d9d1c5;
+}
+:root[data-site="lab"][data-theme="dark"] {
+  --bg: #1c1917; --bg-alt: #231f1c; --surface: #2a2521;
+  --text: #f1ebe4; --muted: #b5aa9f; --line: #3a332e;
+  --accent: #f08a63; --accent-ink: #f4a383; --accent-soft: #3a2a22;
+  --sage: #8fb3a3; --sage-soft: #26302b;
+  --loc-bg: #3a332e; --loc-ink: #e6dccf; --loc-line: #4a413a;
+}
+/* 테마가 있는 페이지에서 고정 코랄색 대신 토큰 사용 */
+:root[data-site] .btn--primary { box-shadow: 0 8px 20px var(--accent-shadow); }
+:root[data-site] .section--navy .eyebrow,
+:root[data-site] .principles span { color: var(--on-navy-accent); }
+:root[data-site][data-theme="dark"] .btn--primary,
+:root[data-site][data-theme="dark"] .sticky-cta { color: #0b0f19; }
+:root[data-site="portfolio"] .btn--primary { background: var(--accent-ink); }
+:root[data-site="portfolio"] .btn--primary:hover { background: var(--accent); }
+:root[data-site="portfolio"][data-theme="dark"] .btn--primary { background: var(--accent); }
+:root[data-site="portfolio"] .rt-center-label { fill: var(--on-navy-accent); }
+:root[data-site="portfolio"] .gnb { border-bottom-color: var(--line); }
+:root[data-site="portfolio"] .sticky-cta { background: var(--accent-ink); box-shadow: 0 10px 28px var(--accent-shadow); }
+:root[data-site="academy"] .gnb { background: rgba(255, 249, 247, .9); }
+:root[data-site="academy"][data-theme="dark"] .gnb { background: color-mix(in srgb, var(--bg) 88%, transparent); }
+
+/* ---------- 위치 배지 (PORTFOLIO / ACADEMY / CHANNEL / LOG) ---------- */
+.gnb__brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.gnb__home { font-size: 13px; font-weight: 600; color: var(--accent-ink); text-decoration: none; white-space: nowrap; }
+.gnb__home:hover { text-decoration: underline; }
+.gnb__title { font-weight: 800; font-size: 18px; text-decoration: none; white-space: nowrap; letter-spacing: -0.01em; }
+.loc-badge {
+  display: inline-flex; align-items: center; font-size: 11px; font-weight: 800; letter-spacing: .08em; line-height: 1;
+  padding: 5px 9px; border-radius: 999px; background: var(--loc-bg); color: var(--loc-ink); border: 1px solid var(--loc-line); white-space: nowrap;
+}
+.gnb__nav a.is-ext::after { content: " ↗"; font-size: .85em; opacity: .7; }
+.btn--ghost.btn--sm { min-height: 40px; }
+@media (max-width: 600px) {
+  .gnb__home span.full { display: none; }
+  .gnb__title { font-size: 16px; }
+  .loc-badge { font-size: 10px; padding: 4px 7px; }
+}
+
+/* ---------- 메인: 강좌·연결LAB으로 가는 안내 카드 ---------- */
+.gateway { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.gate {
+  display: block; text-decoration: none; padding: 32px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface);
+  box-shadow: var(--shadow); transition: transform .2s ease, border-color .2s ease;
+}
+.gate:hover { transform: translateY(-3px); border-color: var(--accent); }
+.gate .loc-badge { margin-bottom: 16px; }
+.gate--academy .loc-badge { background: #ffe8e0; color: #e05638; border-color: #ffd2c4; }
+.gate--lab .loc-badge { background: #eae6df; color: #5a4a42; border-color: #d9d1c5; }
+.gate h3 { font-size: 22px; margin-bottom: 8px; }
+.gate p { color: var(--muted); font-size: 16px; }
+.gate__more { display: inline-block; margin-top: 16px; font-weight: 700; color: var(--accent-ink); }
+@media (max-width: 860px) { .gateway { grid-template-columns: 1fr; } }
+
+/* ---------- 강좌: 특징 카드 ---------- */
+.features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.feature { padding: 24px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--line); }
+.feature b { display: block; font-size: 28px; font-weight: 800; color: var(--accent); line-height: 1.1; margin-bottom: 10px; }
+.feature h3 { font-size: 17px; margin-bottom: 6px; }
+.feature p { font-size: 15px; color: var(--muted); }
+@media (max-width: 1024px) { .features { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .features { grid-template-columns: 1fr; } }
+
+/* ---------- 연결LAB: 시리즈·로드맵 ---------- */
+.lab-hero { padding: 80px 0 56px; }
+.lab-hero h1 { font-size: clamp(32px, 4.6vw, 50px); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 18px; }
+.lab-hero p { font-size: 19px; color: var(--muted); max-width: 680px; }
+.chips-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.chip { padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; background: var(--surface); border: 1px solid var(--line); color: var(--text); text-decoration: none; }
+.chip.is-on, .chip:hover { background: var(--accent-soft); border-color: var(--accent-soft); color: var(--accent-ink); }
+.serie__fmt { margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--muted); font-size: 15px; }
+.serie__fmt span { padding: 6px 14px; border-radius: 999px; background: var(--sage-soft, var(--bg-alt)); color: var(--sage, var(--text)); font-weight: 700; }
+.roadmap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.road { padding: 24px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--accent); }
+.road small { display: block; font-size: 13px; font-weight: 800; color: var(--accent-ink); margin-bottom: 6px; }
+.road h3 { font-size: 18px; margin-bottom: 8px; }
+.road ul { padding-left: 18px; margin: 0; color: var(--muted); font-size: 15px; list-style: disc; }
+@media (max-width: 1024px) { .roadmap { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .roadmap { grid-template-columns: 1fr; } }
+.features--3 { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 860px) { .features--3 { grid-template-columns: 1fr; } }

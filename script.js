@@ -12,7 +12,7 @@
   function applyTheme(t) {
     root.setAttribute('data-theme', t);
     themeBtn.setAttribute('aria-label', t === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환');
-    if (themeMeta) themeMeta.setAttribute('content', t === 'dark' ? '#14171f' : '#faf7f2');
+    if (themeMeta) themeMeta.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim() || (t === 'dark' ? '#14171f' : '#ffffff'));
   }
   applyTheme(root.getAttribute('data-theme') || 'light');
   themeBtn.addEventListener('click', function () {
@@ -49,7 +49,7 @@
   onScroll();
 
   /* ---------- 현재 섹션 메뉴 강조 ---------- */
-  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.gnb__nav a'));
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.gnb__nav a[href^="#"]'));
   if ('IntersectionObserver' in window) {
     var sectionObs = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {

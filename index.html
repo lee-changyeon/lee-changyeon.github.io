@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-theme="light">
+<html lang="ko" data-theme="light" data-site="portfolio">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,7 +9,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:title" content="이창연 | 원탁토론 퍼실리테이터" />
   <meta property="og:description" content="원탁토론·참여형 워크숍 퍼실리테이션, 교육 설계, AI 콘텐츠 기획. 섭외·협업 문의를 받습니다." />
-  <meta name="theme-color" content="#faf7f2" />
+  <meta name="theme-color" content="#ffffff" />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
   <link rel="stylesheet" href="styles.css" />
@@ -30,18 +30,18 @@
   <!-- ============ GNB ============ -->
   <header class="gnb" id="top">
     <div class="container gnb__inner">
-      <a class="gnb__logo" href="#home" aria-label="이창연 처음으로">
-        <span class="gnb__mark" aria-hidden="true">이</span>
-        <span>이창연<small>연결LAB</small></span>
-      </a>
+      <div class="gnb__brand">
+        <a class="gnb__title" href="#home" aria-label="이창연 처음으로">이창연</a>
+        <span class="loc-badge" aria-label="현재 위치: 포트폴리오">PORTFOLIO</span>
+      </div>
       <nav class="gnb__nav" aria-label="주요 메뉴">
         <ul>
           <li><a href="#about">소개</a></li>
           <li><a href="#services">하는 일</a></li>
-          <li><a href="#cases">사례</a></li>
-          <li><a href="#credentials">자격</a></li>
-          <li><a href="#course">강좌</a></li>
-          <li><a href="#lab">연결LAB</a></li>
+          <li><a href="#cases">주요 사례</a></li>
+          <li><a href="#credentials">자격·이력</a></li>
+          <li><a class="is-ext" href="course/">강좌 안내</a></li>
+          <li><a class="is-ext" href="lab/">연결LAB</a></li>
         </ul>
       </nav>
       <div class="gnb__actions">
@@ -58,10 +58,10 @@
     <nav class="mobile-nav" id="mobileNav" aria-label="모바일 메뉴" hidden>
       <a href="#about">소개</a>
       <a href="#services">하는 일</a>
-      <a href="#cases">사례</a>
-      <a href="#credentials">자격</a>
-      <a href="#course">강좌</a>
-      <a href="#lab">연결LAB</a>
+      <a href="#cases">주요 사례</a>
+      <a href="#credentials">자격·이력</a>
+      <a href="course/">강좌 안내 ↗</a>
+      <a href="lab/">연결LAB ↗</a>
       <a href="#contact" class="mobile-nav__cta">섭외 문의</a>
     </nav>
   </header>
@@ -80,7 +80,7 @@
           </p>
           <div class="hero__ctas">
             <a class="btn btn--primary" href="#contact">섭외 문의하기</a>
-            <a class="btn btn--ghost" href="#course">퍼실리테이션 강좌 보기</a>
+            <a class="btn btn--ghost" href="course/">퍼실리테이션 강좌 보기 ↗</a>
           </div>
         </div>
 
@@ -283,108 +283,32 @@
       </div>
     </section>
 
-    <!-- ============ 06 HOW I FACILITATE ============ -->
-    <section class="section section--navy" id="principles">
+    <!-- ============ 06 더 보기: 강좌 · 연결LAB ============ -->
+    <section class="section" id="more">
       <div class="container">
         <header class="section__head">
-          <p class="eyebrow">진행 원칙</p>
-          <h2 class="section__title">진행할 때 지키는 원칙</h2>
+          <p class="eyebrow">더 보기</p>
+          <h2 class="section__title">배우고 싶다면 강좌로, 과정이 궁금하다면 연결LAB으로</h2>
         </header>
-        <ol class="principles">
-          <li><span>01</span><h3>목적부터 확인</h3><p>무엇을 논의하고 무엇을 남길지 먼저 정합니다.</p></li>
-          <li><span>02</span><h3>고른 발언</h3><p>발언이 몇 사람에게 몰리지 않도록 순서와 방식을 정합니다.</p></li>
-          <li><span>03</span><h3>분명한 구조</h3><p>질문·시간·역할·기록 방식을 미리 정해 둡니다.</p></li>
-          <li><span>04</span><h3>다음 행동까지</h3><p>결정 사항을 담당자와 기한이 있는 할 일로 정리합니다.</p></li>
-        </ol>
-        <div class="flow" aria-label="진행 흐름">
-          <span>경청</span><i aria-hidden="true">→</i><span>질문</span><i aria-hidden="true">→</i><span>발산·수렴</span><i aria-hidden="true">→</i><span>합의</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============ 07 COURSE ============ -->
-    <section class="section" id="course">
-      <div class="container course">
-        <div class="course__intro">
-          <p class="eyebrow">퍼실리테이션 강좌</p>
-          <h2 class="section__title">서로 다른 생각이<br /><em>한 방향</em>을 찾도록</h2>
-          <p class="section__lead">회의와 워크숍을 진행하는 방법을 4단계로 배웁니다. 마지막 단계에서는 직접 워크숍을 진행해 봅니다.</p>
-          <div class="hero__ctas">
-            <a class="btn btn--primary" href="course/apply.html">수강 신청하기</a>
-            <a class="btn btn--ghost" href="#for-you">대상별 과정 보기</a>
-          </div>
-        </div>
-        <ol class="steps">
-          <li><span>1단계</span><h3>퍼실리테이터의 역할과 기본 원리</h3><p>진행자가 할 일과 하지 않을 일을 구분하고, 참여를 이끌어 내는 원리를 익힙니다.</p></li>
-          <li><span>2단계</span><h3>질문 설계</h3><p>토론 목적에 맞는 질문과 테이블별 대화 흐름을 설계합니다.</p></li>
-          <li><span>3단계</span><h3>아이디어 발산·수렴 도구</h3><p>의견을 충분히 꺼낸 뒤 우선순위를 정해 모으는 도구를 연습합니다.</p></li>
-          <li><span>4단계</span><h3>워크숍 진행 실습</h3><p>직접 워크숍을 진행하고 의견 수렴과 결과 정리까지 해 봅니다.</p></li>
-        </ol>
-      </div>
-
-      <div class="container" id="for-you">
-        <header class="section__head tracks__head">
-          <p class="eyebrow">대상별 과정</p>
-          <h2 class="section__title">지금 맡고 있는 자리에 맞춰 고르세요</h2>
-          <p class="section__lead">누르면 과정 소개로 이동합니다.</p>
-        </header>
-        <div class="tracks">
-          <a class="track" href="course/field.html">
-            <span class="track__tag">현장 실무자</span>
-            <h3>팀장·실무자</h3>
-            <p>회의나 워크숍을 이끌어야 하는데, 늘 같은 몇 사람만 말하고 끝나는 회의가 고민인 분</p>
-            <span class="track__more">과정 보기 <i aria-hidden="true">→</i></span>
+        <div class="gateway">
+          <a class="gate gate--academy" href="course/">
+            <span class="loc-badge">ACADEMY</span>
+            <h3>연결LAB 아카데미 · 퍼실리테이션 강좌</h3>
+            <p>회의와 워크숍을 진행하는 방법을 4단계로 배우고, 마지막에는 직접 워크숍을 진행해 봅니다. 팀장·실무자, 교육 현장, 공동체 과정이 있습니다.</p>
+            <span class="gate__more">강좌 안내 보기 ↗</span>
           </a>
-          <a class="track" href="course/education.html">
-            <span class="track__tag">교육 현장</span>
-            <h3>강사·교육/행사 기획자</h3>
-            <p>일방적인 강의 대신 참여형 수업과 행사를 운영하고 싶은 분</p>
-            <span class="track__more">과정 보기 <i aria-hidden="true">→</i></span>
-          </a>
-          <a class="track" href="course/community.html">
-            <span class="track__tag">공동체</span>
-            <h3>조직·지역 공동체 리더</h3>
-            <p>조직이나 지역 공동체에서 의견을 모으고 합의를 이끌고 싶은 분</p>
-            <span class="track__more">과정 보기 <i aria-hidden="true">→</i></span>
+          <a class="gate gate--lab" href="lab/">
+            <span class="loc-badge">CHANNEL / LOG</span>
+            <h3>이창연의 연결LAB</h3>
+            <p>현장 진행, AI 콘텐츠 제작, 서비스 기획을 하면서 쓴 방법과 결과를 시리즈로 기록합니다.</p>
+            <span class="gate__more">연결LAB 보기 ↗</span>
           </a>
         </div>
-      </div>
-    </section>
-
-    <!-- ============ 08 연결LAB ============ -->
-    <section class="section section--alt" id="lab">
-      <div class="container">
-        <header class="section__head">
-          <p class="eyebrow">이창연의 연결LAB</p>
-          <h2 class="section__title">AI로 실제 일을 해 본 과정을 기록합니다</h2>
-          <p class="section__lead">현장 진행, 콘텐츠 제작, 서비스 기획을 하면서 쓴 방법과 결과를 시리즈로 나눕니다.</p>
-        </header>
-        <div class="series">
-          <article class="serie">
-            <span class="serie__cat">퍼실리테이션 · 소통</span>
-            <h3>진행자의 질문노트</h3>
-            <p>현장에서 참여를 이끌어 낸 질문과 회의 설계 방법을 나눕니다.</p>
-            <p class="serie__ex"><b>예시</b> 원탁토론의 참여를 여는 첫 질문 3가지</p>
-          </article>
-          <article class="serie">
-            <span class="serie__cat">AI 기반 콘텐츠 제작</span>
-            <h3>AI로 한 편 완성</h3>
-            <p>기획부터 결과물까지, AI를 활용해 콘텐츠 한 편을 처음부터 끝까지 만듭니다.</p>
-            <p class="serie__ex"><b>예시</b> 상품 홍보 숏폼을 5컷 스토리보드로 바꾸기</p>
-          </article>
-          <article class="serie">
-            <span class="serie__cat">창업 · 서비스 기획</span>
-            <h3>아이디어 실행일지</h3>
-            <p>아이디어를 실제 서비스로 만들어 가는 과정을 그대로 기록합니다.</p>
-            <p class="serie__ex"><b>예시</b> 「도착하면 뭐하지?」 고객 여정 설계해 보기</p>
-          </article>
-        </div>
-        <p class="lab__link"><a href="connect-lab.html#series">연결LAB 채널 소개 보기 →</a></p>
       </div>
     </section>
 
     <!-- ============ 10 FAQ ============ -->
-    <section class="section" id="faq">
+    <section class="section section--alt" id="faq">
       <div class="container faq">
         <header class="section__head">
           <p class="eyebrow">자주 묻는 질문</p>

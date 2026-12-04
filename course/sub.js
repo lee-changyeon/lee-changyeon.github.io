@@ -21,8 +21,8 @@
 
   /* ---------- 돌아가기 ----------
      메인 페이지에서 들어왔으면 브라우저 '뒤로'로 돌아가 원래 스크롤 위치를 유지하고,
-     주소로 바로 들어왔다면 메인 페이지의 FOR YOU 박스 위치로 이동합니다. */
-  var FALLBACK = '../index.html#for-you';
+     주소로 바로 들어왔다면 강좌 안내(/course/)의 추천 대상 위치로 이동합니다. */
+  var FALLBACK = 'index.html#target';
   function cameFromSite() {
     try {
       if (!document.referrer) return false;
@@ -36,7 +36,7 @@
     else location.href = FALLBACK;
   }
   document.querySelectorAll('[data-back]').forEach(function (el) {
-    // data-back="../index.html#course"처럼 값을 주면 그 위치로, 비어 있으면 FOR YOU 위치로 돌아감
+    // data-back="index.html"처럼 값을 주면 그 위치로, 비어 있으면 강좌 안내의 추천 대상 위치로 돌아감
     var target = el.getAttribute('data-back') || FALLBACK;
     el.setAttribute('href', target); // 스크립트가 꺼져 있어도 동작하도록
     el.addEventListener('click', function (e) {
