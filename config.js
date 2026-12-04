@@ -6,6 +6,8 @@ window.SITE_CONFIG = {
   INQUIRY_FORM_URL: 'https://docs.google.com/forms/d/e/1FAIpQLSfhgWq2DgA3DwoIgIgeYo3N6jUry2tEM4L3JYeSyD1epc56Zw/viewform',
   // 수강 신청 설문지 (응답 시트: 드라이브 LcyHp/수강신청)
   APPLY_FORM_URL: 'https://docs.google.com/forms/d/e/1FAIpQLScRCv0a3Gz0voLFoObYVBU5FZ_K1wLOF-w92Jr8LsRxo7rdPA/viewform',
+  // 강의 참여 배지 설문지 (응답 시트: 강의배지) — apps-script/badge setup() 후 넣기
+  BADGE_FORM_URL: 'https://docs.google.com/forms/d/e/1FAIpQLScJqBZRV1dmgnv9eKlFSo4V_AjMNcKEg4nyfG-g1dVCIKNtTw/viewform',
   // 과정별로 '신청 과정'(entry.53798590)이 미리 선택된 주소
   APPLY_PREFILL: {
     field: 'https://docs.google.com/forms/d/e/1FAIpQLScRCv0a3Gz0voLFoObYVBU5FZ_K1wLOF-w92Jr8LsRxo7rdPA/viewform?usp=pp_url&entry.53798590=%ED%98%84%EC%9E%A5%20%EC%8B%A4%EB%AC%B4%EC%9E%90%20%EA%B3%BC%EC%A0%95%20(%ED%8C%80%EC%9E%A5%C2%B7%EC%8B%A4%EB%AC%B4%EC%9E%90)',

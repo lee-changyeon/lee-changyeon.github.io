@@ -21,21 +21,21 @@
 
   document.querySelectorAll('[data-gform]').forEach(function (box) {
     var kind = box.getAttribute('data-gform');
-    var url = kind === 'apply' ? applyUrl() : cfg.INQUIRY_FORM_URL;
+    var url = kind === 'apply' ? applyUrl() : kind === 'badge' ? cfg.BADGE_FORM_URL : cfg.INQUIRY_FORM_URL;
+    var label = kind === 'apply' ? '수강 신청서' : kind === 'badge' ? '참여 배지 신청서' : '섭외 문의서';
     var frame = box.querySelector('[data-gform-frame]');
     var link = box.querySelector('[data-gform-link]');
 
     if (!isFormUrl(url)) {
       box.classList.add('is-pending');
-      frame.innerHTML = '<p class="gform__pending">' +
-        (kind === 'apply' ? '수강 신청서' : '섭외 문의서') + '를 준비 중입니다. 잠시 후 다시 방문해 주세요.</p>';
+      frame.innerHTML = '<p class="gform__pending">' + label + '를 준비 중입니다. 잠시 후 다시 방문해 주세요.</p>';
       if (link) link.parentNode.hidden = true;
       return;
     }
 
     var iframe = document.createElement('iframe');
     iframe.src = withParam(url, 'embedded', 'true');
-    iframe.title = kind === 'apply' ? '수강 신청서' : '섭외 문의서';
+    iframe.title = label;
     iframe.loading = 'lazy';
     iframe.setAttribute('frameborder', '0');
     iframe.textContent = '불러오는 중…';

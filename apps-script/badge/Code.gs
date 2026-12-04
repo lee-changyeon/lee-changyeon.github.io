@@ -1,0 +1,472 @@
+/**
+ * 강의 참여 배지 — 구글 설문지 + 응답 시트용 Apps Script
+ *
+ * 붙여 넣는 곳: "강의배지" 스프레드시트 → 확장 프로그램 → Apps Script
+ *   (스프레드시트 없이 새 Apps Script 프로젝트에 붙여 넣어도 됩니다. setup이 스프레드시트를 새로 만듭니다.)
+ *
+ * 1) setup() 한 번 실행
+ *    - 배지 신청 설문지를 만들고 스프레드시트를 응답 시트로 연결
+ *    - '강의 목록' 시트(참여 코드 ↔ 강의명)와 '발급 이력' 시트 준비
+ *    - 설문지 제출 트리거(onFormSubmit) 설치, 설문지 주소를 실행 로그에 출력
+ * 2) 강의할 때마다 '강의 목록' 시트에 한 줄 추가 (참여 코드 · 강의명 · 강의일 · 장소 · 발급 가능 O/X)
+ *    - 강의 현장에서 참여자에게 참여 코드를 알려 줌
+ * 3) 참여자가 설문지에 이름·이메일·참여 코드를 내면
+ *    - 코드가 '강의 목록'에 있고 발급 가능(O)이면: 배지 번호를 매기고 배지 PDF를 이메일로 발송
+ *    - 같은 이메일이 같은 강의 배지를 다시 신청하면 같은 배지 번호로 다시 보내 줌
+ *    - 응답 시트 오른쪽 칸(배지 번호·발급 상태·처리 시각)과 '발급 이력' 시트에 기록
+ */
+
+var CONFIG = {
+  FORM_TITLE: '연결LAB 강의 참여 배지',
+  FORM_DESCRIPTION: '연결LAB 강의에 참여하신 분께 참여 인증 배지(PDF)를 발급합니다.\n강의 현장에서 안내받은 참여 코드를 입력해 주세요. 입력하신 이메일로 배지가 발송됩니다.',
+  CONFIRMATION: '배지 신청이 접수되었습니다. 참여 코드가 확인되면 입력하신 이메일로 배지(PDF)를 보내 드립니다. 메일이 보이지 않으면 스팸함도 확인해 주세요.',
+  SENDER_NAME: '연결LAB',
+  SITE_URL: 'https://lee-changyeon.github.io',
+  ISSUER: '연결LAB',
+  NOTIFY_OWNER: true,          // 운영자(이 스크립트 소유자)에게 숨은참조로 사본 보내기
+  MAX_PER_EMAIL_PER_HOUR: 3,   // 같은 이메일로 1시간 최대 발송 건수
+  TIMEZONE: 'Asia/Seoul',
+  SPREADSHEET_TITLE: '강의배지'
+};
+
+/** 설문지 질문 = 응답 시트 열 제목. 제목을 바꾸면 스크립트도 같이 바꿔야 합니다. */
+var QUESTIONS = [
+  { key: 'name', title: '이름', type: 'text', required: true, help: '배지에 들어갈 이름입니다.' },
+  { key: 'email', title: '이메일', type: 'email', required: true, help: '배지(PDF)를 받을 주소' },
+  { key: 'code', title: '참여 코드', type: 'text', required: true, help: '강의 현장에서 안내받은 코드' },
+  { key: 'agree', title: '개인정보 수집·이용 동의', type: 'agree', required: true,
+    help: '배지 발급과 발급 확인을 위해 이름·이메일을 수집·이용합니다.' }
+];
+
+var BADGE_PREFIX = 'LAB';
+var STATUS_HEADERS = ['배지 번호', '발급 상태', '처리 시각'];
+/** 강의마다 한 줄: 참여 코드로 강의를 찾습니다. */
+var LECTURE_SHEET = '강의 목록';
+var LECTURE_HEADERS = ['참여 코드', '강의명', '강의일', '장소', '발급 가능'];
+/** 처리할 때마다 한 줄씩 쌓이는 기록 시트 */
+var HISTORY_SHEET = '발급 이력';
+var HISTORY_HEADERS = ['처리 시각', '처리 방식', '응답 행', '배지 번호', '이름', '이메일', '강의명', '결과', '상세', 'PDF', '운영자 사본'];
+
+/* =========================================================
+   설치
+   ========================================================= */
+
+function setup() {
+  var ss = spreadsheet_(true);
+  var props = PropertiesService.getScriptProperties();
+  var form;
+  var formId = props.getProperty('FORM_ID');
+  if (formId) {
+    try { form = FormApp.openById(formId); } catch (e) { form = null; }
+  }
+  if (!form) {
+    form = FormApp.create(CONFIG.FORM_TITLE);
+    buildForm_(form);
+    form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
+    props.setProperty('FORM_ID', form.getId());
+    console.log('✅ 설문지를 만들고 스프레드시트를 응답 시트로 연결했습니다.');
+  } else {
+    console.log('ℹ️ 이미 만든 설문지가 있어 그대로 사용합니다.');
+  }
+  lectureSheet_(ss);
+  historySheet_(ss);
+  console.log('✅ "' + LECTURE_SHEET + '" · "' + HISTORY_SHEET + '" 시트를 준비했습니다.');
+  ensureTrigger_(ss);
+  SpreadsheetApp.flush();
+  console.log('스프레드시트: ' + ss.getUrl());
+  logLinks_(form);
+}
+
+/** 붙여 넣은 곳이 스프레드시트면 그것을, 아니면 만들어 둔(또는 새로 만든) 스프레드시트를 씁니다. */
+function spreadsheet_(createIfMissing) {
+  var props = PropertiesService.getScriptProperties();
+  var active = null;
+  try { active = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) { active = null; }
+  if (active) { props.setProperty('SHEET_ID', active.getId()); return active; }
+  var id = props.getProperty('SHEET_ID');
+  if (id) return SpreadsheetApp.openById(id);
+  if (!createIfMissing) throw new Error('스프레드시트가 없습니다. setup()을 먼저 실행하세요.');
+  var ss = SpreadsheetApp.create(CONFIG.SPREADSHEET_TITLE);
+  props.setProperty('SHEET_ID', ss.getId());
+  console.log('✅ 스프레드시트 "' + CONFIG.SPREADSHEET_TITLE + '"를 새로 만들었습니다.');
+  return ss;
+}
+
+function buildForm_(form) {
+  form.setDescription(CONFIG.FORM_DESCRIPTION)
+    .setConfirmationMessage(CONFIG.CONFIRMATION)
+    .setCollectEmail(false)
+    .setAllowResponseEdits(false)
+    .setShowLinkToRespondAgain(false)
+    .setProgressBar(false);
+  QUESTIONS.forEach(function (q) {
+    var item;
+    if (q.type === 'text' || q.type === 'email') {
+      item = form.addTextItem().setTitle(q.title);
+      if (q.type === 'email') {
+        item.setValidation(FormApp.createTextValidation().requireTextIsEmail()
+          .setHelpText('이메일 주소 형식으로 입력해 주세요.').build());
+      }
+    } else if (q.type === 'agree') {
+      item = form.addCheckboxItem().setTitle(q.title).setChoiceValues(['동의합니다']);
+    }
+    if (q.help) item.setHelpText(q.help);
+    if (q.required) item.setRequired(true);
+  });
+}
+
+function ensureTrigger_(ss) {
+  var exists = ScriptApp.getProjectTriggers().some(function (t) {
+    return t.getHandlerFunction() === 'onFormSubmit';
+  });
+  if (!exists) {
+    ScriptApp.newTrigger('onFormSubmit').forSpreadsheet(ss).onFormSubmit().create();
+    console.log('✅ 설문지 제출 트리거를 설치했습니다.');
+  } else {
+    console.log('ℹ️ 제출 트리거가 이미 있습니다.');
+  }
+}
+
+/** 홈페이지 config.js에 넣을 주소 출력 */
+function formLinks() {
+  var id = PropertiesService.getScriptProperties().getProperty('FORM_ID');
+  if (!id) { console.log('❌ 아직 setup()을 실행하지 않았습니다.'); return; }
+  logLinks_(FormApp.openById(id));
+}
+
+function logLinks_(form) {
+  console.log('설문지 편집 주소: ' + form.getEditUrl());
+  console.log('응답 주소(공유용): ' + form.getPublishedUrl());
+  console.log('▼ 아래 한 줄을 홈페이지 config.js에 넣어 주세요 (또는 Claude에게 전달)');
+  console.log("BADGE_FORM_URL: '" + form.getPublishedUrl() + "',");
+}
+
+/* =========================================================
+   강의 목록
+   ========================================================= */
+
+function lectureSheet_(ss) {
+  var sh = ss.getSheetByName(LECTURE_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(LECTURE_SHEET, 0);
+    sh.appendRow(LECTURE_HEADERS);
+    sh.appendRow(['예시-0000', '예시 강의 (이 줄을 지우고 실제 강의를 적으세요)', Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy.MM.dd'), '', 'X']);
+    sh.getRange(1, 1, 1, LECTURE_HEADERS.length).setFontWeight('bold').setBackground('#e8573f').setFontColor('#ffffff');
+    sh.setFrozenRows(1);
+    sh.getRange('A:A').setNumberFormat('@');
+    sh.getRange('C:C').setNumberFormat('@');
+    sh.setColumnWidth(2, 320);
+    sh.getRange('E2:E').setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(['O', 'X'], true).build());
+  }
+  return sh;
+}
+
+/** 참여 코드로 강의 찾기 (대소문자·앞뒤 공백 무시). 없거나 발급 가능이 X면 null */
+function findLecture_(ss, code) {
+  var key = String(code || '').trim().toUpperCase();
+  if (!key) return null;
+  var rows = lectureSheet_(ss).getDataRange().getValues().slice(1);
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    if (String(r[0]).trim().toUpperCase() !== key) continue;
+    if (String(r[4]).trim().toUpperCase() === 'X') return { closed: true, title: String(r[1]).trim() };
+    var d = r[2] instanceof Date ? Utilities.formatDate(r[2], CONFIG.TIMEZONE, 'yyyy.MM.dd') : String(r[2]).trim();
+    return { code: key, title: String(r[1]).trim(), date: d, place: String(r[3]).trim() };
+  }
+  return null;
+}
+
+/* =========================================================
+   제출 처리
+   ========================================================= */
+
+/** 설문지 제출 트리거가 호출 */
+function onFormSubmit(e) {
+  var sheet = e && e.range ? e.range.getSheet() : responseSheet_();
+  var row = e && e.range ? e.range.getRow() : sheet.getLastRow();
+  processRow_(sheet, row, '자동 (설문지 제출)');
+}
+
+/** 응답 시트의 한 줄을 처리 (재발송에도 사용). via: 처리 방식 — '발급 이력'에 기록 */
+function processRow_(sheet, row, via) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  var stage = '읽기';
+  var c = null;
+  var ss = sheet.getParent();
+  var log = { via: via || '수동 재처리', row: row, pdfName: '', ownerCopy: '' };
+  var cols = ensureStatusHeaders_(sheet);
+
+  function finish(badgeNo, status, result) {
+    writeStatus_(sheet, row, cols, badgeNo, status);
+    log.badgeNo = badgeNo; log.status = status; log.result = result;
+    logHistory_(ss, c, log);
+  }
+
+  try {
+    c = readRow_(sheet, row);
+
+    stage = '검사';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c.email)) { finish('', '발급 안 함: 이메일 형식 오류', '발급 안 함'); return; }
+    if (!c.agree) { finish('', '발급 안 함: 개인정보 동의 없음', '발급 안 함'); return; }
+    if (!c.name) { finish('', '발급 안 함: 이름 없음', '발급 안 함'); return; }
+
+    stage = '참여 코드';
+    var lec = findLecture_(ss, c.code);
+    if (!lec) { finish('', '발급 안 함: 참여 코드 불일치 (' + c.code + ')', '코드 불일치'); return; }
+    if (lec.closed) { finish('', '발급 안 함: 발급 마감된 강의 (' + lec.title + ')', '발급 마감'); return; }
+    c.lecture = lec.title; c.lectureDate = lec.date; c.place = lec.place;
+
+    stage = '발송 한도';
+    var limited = rateLimit_(c.email);
+    if (limited) { finish('', '발급 안 함: ' + limited, '발송 제한'); return; }
+
+    var now = new Date();
+    // 같은 이메일·같은 강의로 이미 발급한 배지가 있으면 그 번호를 다시 씀
+    c.badgeNo = c.badgeNo || issuedBadgeNo_(ss, c.email, c.lecture) || badgeNo_(now);
+    c.issuedAt = Utilities.formatDate(now, CONFIG.TIMEZONE, 'yyyy.MM.dd');
+
+    stage = 'PDF 만들기';
+    var pdf = null, pdfError = '';
+    try { pdf = buildPdf_(c); } catch (err) { pdfError = msg_(err); console.error('[PDF] ' + pdfError); }
+
+    stage = '메일 보내기';
+    var sent = sendMail_(c, pdf);
+    log.pdfName = pdf ? pdf.getName() : '없음 (PDF 오류: ' + pdfError + ')';
+    log.ownerCopy = sent && sent.ownerCopy ? '보냄' : '안 보냄';
+
+    finish(c.badgeNo,
+      pdf ? '발급 완료' : '발급 완료 (PDF 없이 · PDF 오류: ' + pdfError + ')',
+      pdf ? '발급 완료' : '발급 완료 (PDF 없이)');
+  } catch (err) {
+    console.error('[' + stage + '] ' + (err && err.stack ? err.stack : err));
+    try { finish('', '오류 [' + stage + ']: ' + msg_(err), '오류'); } catch (e2) { console.error(e2); }
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** '발급 이력'에서 같은 이메일·강의로 발급 완료된 배지 번호 찾기 */
+function issuedBadgeNo_(ss, email, lecture) {
+  var rows = historySheet_(ss).getDataRange().getValues().slice(1);
+  for (var i = rows.length - 1; i >= 0; i--) {
+    var r = rows[i];
+    if (String(r[5]).toLowerCase() === email && String(r[6]) === lecture && String(r[7]).indexOf('발급 완료') === 0 && r[3]) return String(r[3]);
+  }
+  return '';
+}
+
+/* ---------------- 발급 이력 시트 ---------------- */
+
+function historySheet_(ss) {
+  var sh = ss.getSheetByName(HISTORY_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(HISTORY_SHEET);
+    sh.appendRow(HISTORY_HEADERS);
+    sh.getRange(1, 1, 1, HISTORY_HEADERS.length).setFontWeight('bold').setBackground('#1f2a44').setFontColor('#ffffff');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
+/** 처리 1건을 '발급 이력' 시트 맨 아래에 추가 (기록 실패가 발송을 막지 않도록 오류는 삼킴) */
+function logHistory_(ss, c, log) {
+  try {
+    historySheet_(ss).appendRow([
+      Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy.MM.dd HH:mm:ss'),
+      log.via,
+      log.row,
+      log.badgeNo || '',
+      c ? c.name : '',
+      c ? c.email : '',
+      c && c.lecture ? c.lecture : '',
+      log.result || '',
+      log.status || '',
+      log.pdfName || '',
+      log.ownerCopy || ''
+    ]);
+  } catch (err) {
+    console.error('[발급 이력 기록] ' + msg_(err));
+  }
+}
+
+function readRow_(sheet, row) {
+  var lastCol = sheet.getLastColumn();
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
+  var values = sheet.getRange(row, 1, 1, lastCol).getValues()[0];
+  var byTitle = {};
+  headers.forEach(function (h, i) { byTitle[String(h).trim()] = values[i]; });
+  var c = { badgeNo: String(byTitle['배지 번호'] || '') };
+  QUESTIONS.forEach(function (q) {
+    var v = byTitle[q.title];
+    c[q.key] = String(v == null ? '' : v).trim().slice(0, 200);
+  });
+  c.email = c.email.toLowerCase();
+  c.agree = c.agree.indexOf('동의') !== -1;
+  return c;
+}
+
+function ensureStatusHeaders_(sheet) {
+  var lastCol = Math.max(sheet.getLastColumn(), 1);
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) { return String(h).trim(); });
+  var cols = {};
+  STATUS_HEADERS.forEach(function (h) {
+    var idx = headers.indexOf(h);
+    if (idx === -1) {
+      lastCol += 1;
+      sheet.getRange(1, lastCol).setValue(h).setFontWeight('bold').setBackground('#fde6e0');
+      headers.push(h);
+      idx = lastCol - 1;
+    }
+    cols[h] = idx + 1;
+  });
+  return cols;
+}
+
+function writeStatus_(sheet, row, cols, badgeNo, status) {
+  if (badgeNo) sheet.getRange(row, cols['배지 번호']).setValue(badgeNo);
+  sheet.getRange(row, cols['발급 상태']).setValue(status);
+  sheet.getRange(row, cols['처리 시각']).setValue(Utilities.formatDate(new Date(), CONFIG.TIMEZONE, 'yyyy.MM.dd HH:mm:ss'));
+}
+
+function responseSheet_() {
+  var ss = spreadsheet_(false);
+  var sheets = ss.getSheets().filter(function (s) { return s.getFormUrl && s.getFormUrl(); });
+  return sheets[0] || ss.getSheets()[0];
+}
+
+function rateLimit_(email) {
+  if (MailApp.getRemainingDailyQuota() < 2) return '오늘 메일 발송 한도 초과';
+  var cache = CacheService.getScriptCache();
+  var key = 'e:' + Utilities.base64EncodeWebSafe(email);
+  var count = Number(cache.get(key) || 0);
+  if (count >= CONFIG.MAX_PER_EMAIL_PER_HOUR) return '같은 이메일 1시간 ' + CONFIG.MAX_PER_EMAIL_PER_HOUR + '건 초과';
+  cache.put(key, String(count + 1), 3600);
+  return '';
+}
+
+function badgeNo_(now) {
+  return BADGE_PREFIX + '-' + Utilities.formatDate(now, CONFIG.TIMEZONE, 'yyMMdd') + '-' + Math.floor(Math.random() * 9000 + 1000);
+}
+
+function msg_(err) { return String(err && err.message ? err.message : err).slice(0, 200); }
+
+/* =========================================================
+   메일
+   ========================================================= */
+
+function sendMail_(c, pdf) {
+  var subject = '연결LAB 강의 참여 배지가 발급되었습니다 (' + c.badgeNo + ')';
+  var lead = '「' + c.lecture + '」에 참여해 주셔서 감사합니다. 강의 참여 인증 배지를 보내 드립니다.';
+  var attach = pdf ? '배지는 첨부한 PDF에서 확인하고 저장하실 수 있습니다.' : '배지 정보는 아래와 같습니다.';
+  var summary = '배지 번호: ' + c.badgeNo + '\n강의: ' + c.lecture + (c.lectureDate ? '\n강의일: ' + c.lectureDate : '') + '\n발급일: ' + c.issuedAt;
+  var text = c.name + '님, 안녕하세요.\n\n' + lead + '\n\n' + summary + '\n' + attach + '\n\n' + CONFIG.SITE_URL;
+  var html = '<div style="' + FONT_ + 'font-size:15px;line-height:1.8;color:#1d2433;max-width:560px;">' +
+    '<p><b>' + esc_(c.name) + '</b>님, 안녕하세요.</p><p>' + esc_(lead) + '</p>' +
+    '<p style="padding:12px 16px;background:#faf7f2;border-left:4px solid #e8573f;">배지 번호 <b>' + esc_(c.badgeNo) + '</b><br>' +
+      '강의 ' + esc_(c.lecture) + (c.lectureDate ? ' · ' + esc_(c.lectureDate) : '') + '<br>' + attach + '</p>' +
+    '<p><a href="' + CONFIG.SITE_URL + '" style="color:#c8432d;">' + CONFIG.SITE_URL + '</a></p>' +
+    '<p style="font-size:12px;color:#9aa1ad;">본인이 신청하지 않았다면 이 메일을 무시하셔도 됩니다.</p></div>';
+  var options = { name: CONFIG.SENDER_NAME, htmlBody: html };
+  if (pdf) options.attachments = [pdf];
+  var owner = Session.getEffectiveUser().getEmail();
+  if (owner) {
+    options.replyTo = owner;
+    if (CONFIG.NOTIFY_OWNER) options.bcc = owner;
+  }
+  MailApp.sendEmail(c.email, subject, text, options);
+  return { ownerCopy: !!options.bcc };
+}
+
+/* =========================================================
+   PDF — 강의 참여 인증 배지 (네이비 카드 + 코랄 원형 엠블럼)
+   ========================================================= */
+
+var FONT_ = "font-family:'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;";
+
+function buildPdf_(c) {
+  var name = '연결LAB_참여배지_' + c.badgeNo + '.pdf';
+  return Utilities.newBlob(badgeHtml_(c), MimeType.HTML, 'badge.html').getAs(MimeType.PDF).setName(name);
+}
+
+/** 배지 한 장 (A5 가로). apps-script/samples/badge-sample.html 과 같은 디자인 */
+function badgeHtml_(c) {
+  var emblem =
+    '<table cellspacing="0" cellpadding="0" align="center" style="margin:0 auto;"><tr><td style="width:132px;height:132px;border-radius:66px;background:#e8573f;text-align:center;vertical-align:middle;">' +
+      '<svg width="78" height="44" viewBox="0 0 78 44" xmlns="http://www.w3.org/2000/svg"><circle cx="26" cy="22" r="16" fill="none" stroke="#ffffff" stroke-width="6"/><circle cx="52" cy="22" r="16" fill="none" stroke="#ffffff" stroke-width="6"/></svg>' +
+      '<div style="font-size:9pt;font-weight:bold;letter-spacing:2px;color:#ffffff;margin-top:6px;">연결LAB</div>' +
+    '</td></tr></table>';
+  return '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A5 landscape;margin:10mm;}</style></head>' +
+  '<body style="margin:0;' + FONT_ + 'color:#1d2433;">' +
+  '<table width="100%" cellspacing="0" cellpadding="0" style="background:#1f2a44;border-radius:18px;">' +
+    '<tr><td style="height:8px;background:#e8573f;border-radius:18px 18px 0 0;"></td></tr>' +
+    '<tr><td style="padding:22px 30px 24px;text-align:center;">' +
+      emblem +
+      '<div style="font-size:9pt;font-weight:bold;letter-spacing:4px;color:#ff9b88;margin-top:14px;">CERTIFIED PARTICIPANT</div>' +
+      '<div style="font-size:19pt;font-weight:bold;color:#ffffff;margin-top:4px;">강의 참여 인증</div>' +
+      '<div style="font-size:24pt;font-weight:bold;color:#ffffff;margin-top:14px;">' + esc_(c.name) + '</div>' +
+      '<div style="font-size:11.5pt;color:#c9cfdb;margin-top:8px;line-height:1.6;">「' + esc_(c.lecture) + '」에 참여하였음을 인증합니다.</div>' +
+      '<table cellspacing="0" cellpadding="0" align="center" style="margin:18px auto 0;border-top:1px solid #3a4560;"><tr>' +
+        cell_('강의일', c.lectureDate || '-') + cell_('발급일', c.issuedAt) + cell_('배지 번호', c.badgeNo) +
+      '</tr></table>' +
+      '<div style="font-size:8.5pt;color:#8a93a6;margin-top:14px;">발급 ' + esc_(CONFIG.ISSUER) + ' · ' + esc_(CONFIG.SITE_URL) + '</div>' +
+    '</td></tr>' +
+  '</table>' +
+  '</body></html>';
+}
+
+function cell_(label, value) {
+  return '<td style="padding:10px 18px 0;text-align:center;">' +
+    '<div style="font-size:8pt;color:#8a93a6;">' + label + '</div>' +
+    '<div style="font-size:10.5pt;font-weight:bold;color:#ffffff;margin-top:2px;white-space:nowrap;">' + esc_(value) + '</div></td>';
+}
+
+function esc_(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/\n/g, '<br>');
+}
+
+/* =========================================================
+   점검·재발송 (편집기에서 직접 실행)
+   ========================================================= */
+
+/** 메일을 보내지 않고 권한·한도·강의 목록·PDF 만들기를 점검 */
+function diagnose() {
+  var steps = [
+    ['계정', function () { return Session.getEffectiveUser().getEmail() || '(읽을 수 없음)'; }],
+    ['메일 권한·남은 발송 한도', function () { return '오늘 남은 발송 가능 건수: ' + MailApp.getRemainingDailyQuota(); }],
+    ['스프레드시트', function () { return spreadsheet_(false).getName(); }],
+    ['설문지 연결', function () { var id = PropertiesService.getScriptProperties().getProperty('FORM_ID'); return id ? FormApp.openById(id).getTitle() : '아직 setup() 전'; }],
+    ['강의 목록', function () {
+      var rows = lectureSheet_(spreadsheet_(false)).getDataRange().getValues().slice(1);
+      var open = rows.filter(function (r) { return r[0] && String(r[4]).trim().toUpperCase() !== 'X'; }).length;
+      return '전체 ' + rows.length + '개 · 발급 가능 ' + open + '개';
+    }],
+    ['발급 이력 시트', function () { var sh = historySheet_(spreadsheet_(false)); return '기록 ' + Math.max(sh.getLastRow() - 1, 0) + '건'; }],
+    ['제출 트리거', function () { return ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'onFormSubmit'; }).length + '개'; }],
+    ['PDF 만들기', function () {
+      var c = { name: '점검', email: 'check@example.com', badgeNo: badgeNo_(new Date()), lecture: '점검용 강의', lectureDate: '2026.12.04', issuedAt: '2026.12.04' };
+      var pdf = buildPdf_(c); return pdf.getName() + ' (' + Math.round(pdf.getBytes().length / 1024) + 'KB)';
+    }]
+  ];
+  steps.forEach(function (s) {
+    try { console.log('✅ ' + s[0] + ' — ' + s[1]()); }
+    catch (err) { console.log('❌ ' + s[0] + ' — ' + msg_(err)); }
+  });
+}
+
+/** 응답 시트의 마지막 응답을 다시 처리 (시험·재발송용) */
+function processLastResponse() {
+  var sheet = responseSheet_();
+  if (sheet.getLastRow() < 2) { console.log('응답이 아직 없습니다.'); return; }
+  processRow_(sheet, sheet.getLastRow(), '수동 (마지막 응답 재처리)');
+  console.log('처리 결과는 응답 시트의 "발급 상태" 칸을 확인하세요.');
+}
+
+/** 특정 줄 번호를 다시 처리: 아래 숫자를 바꾼 뒤 실행 */
+function resendRow() {
+  var ROW = 2;
+  processRow_(responseSheet_(), ROW, '수동 (' + ROW + '행 재발송)');
+  console.log(ROW + '번째 줄을 다시 처리했습니다. "발급 상태" 칸을 확인하세요.');
+}
